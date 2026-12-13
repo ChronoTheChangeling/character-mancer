@@ -1,0 +1,110 @@
+<div class="cm-shell cm-statblock-shell">
+  <div class="cm-header">
+    <div class="cm-logo">
+      <span class="cm-logo-top">CUSTOM</span>
+      <span class="cm-logo-bottom">STAT BLOCK</span>
+    </div>
+    <div class="cm-logo-sub">HOMEBREW NPC / MONSTER</div>
+  </div>
+
+  <div class="cm-statblock-body">
+    <div class="cm-field">
+      <label for="sb-name">Name <span class="cm-required">*</span></label>
+      <input type="text" id="sb-name" data-field="name" value="{{data.name}}" placeholder="e.g. Bandit Captain" />
+    </div>
+
+    <div class="cm-statblock-row">
+      <div class="cm-field">
+        <label for="sb-type">Creature Type</label>
+        <select id="sb-type" data-field="type">
+          {{#each creatureTypes}}
+          <option value="{{this}}" {{#if (cmEq this ../data.type)}}selected{{/if}}>{{cmUpper this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      <div class="cm-field">
+        <label for="sb-size">Size</label>
+        <select id="sb-size" data-field="size">
+          {{#each sizes}}
+          <option value="{{this.value}}" {{#if (cmEq this.value ../data.size)}}selected{{/if}}>{{this.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+
+    <div class="cm-statblock-row">
+      <div class="cm-field">
+        <label for="sb-ac">Armor Class</label>
+        <input type="number" id="sb-ac" data-field="ac" value="{{data.ac}}" />
+      </div>
+      <div class="cm-field">
+        <label for="sb-speed">Speed (ft)</label>
+        <input type="number" id="sb-speed" data-field="speed" value="{{data.speed}}" />
+      </div>
+    </div>
+
+    <div class="cm-statblock-row">
+      <div class="cm-field">
+        <label for="sb-hp-value">Hit Points</label>
+        <input type="number" id="sb-hp-value" data-field="hpValue" value="{{data.hpValue}}" />
+      </div>
+      <div class="cm-field">
+        <label for="sb-hp-max">Hit Points (Max)</label>
+        <input type="number" id="sb-hp-max" data-field="hpMax" value="{{data.hpMax}}" />
+      </div>
+    </div>
+
+    <h3 class="cm-statblock-heading">Ability Scores</h3>
+    <div class="cm-statblock-abilities">
+      {{#each abilityKeys}}
+      <div class="cm-field cm-statblock-ability">
+        <label for="sb-ab-{{this}}">{{lookup ../abilityLabels this}}</label>
+        <input type="number" id="sb-ab-{{this}}" data-field="abilities.{{this}}" value="{{lookup ../data.abilities this}}" />
+      </div>
+      {{/each}}
+    </div>
+
+    <h3 class="cm-statblock-heading">
+      Traits
+      <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-action="add-trait">+ Add Trait</button>
+    </h3>
+    <div class="cm-statblock-list">
+      {{#each data.traits}}
+      <div class="cm-statblock-entry">
+        <div class="cm-statblock-entry-header">
+          <input type="text" data-field="traits.{{@index}}.name" value="{{this.name}}" placeholder="Trait name" />
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-action="remove-trait" data-idx="{{@index}}">✕</button>
+        </div>
+        <textarea data-field="traits.{{@index}}.desc" placeholder="Description">{{this.desc}}</textarea>
+      </div>
+      {{/each}}
+      {{#unless data.traits.length}}
+      <p class="cm-desc-placeholder">No traits added.</p>
+      {{/unless}}
+    </div>
+
+    <h3 class="cm-statblock-heading">
+      Actions
+      <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-action="add-action">+ Add Action</button>
+    </h3>
+    <div class="cm-statblock-list">
+      {{#each data.actions}}
+      <div class="cm-statblock-entry">
+        <div class="cm-statblock-entry-header">
+          <input type="text" data-field="actions.{{@index}}.name" value="{{this.name}}" placeholder="Action name" />
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-action="remove-action" data-idx="{{@index}}">✕</button>
+        </div>
+        <textarea data-field="actions.{{@index}}.desc" placeholder="Description">{{this.desc}}</textarea>
+      </div>
+      {{/each}}
+      {{#unless data.actions.length}}
+      <p class="cm-desc-placeholder">No actions added.</p>
+      {{/unless}}
+    </div>
+  </div>
+
+  <div class="cm-statblock-footer">
+    <button type="button" class="cm-btn cm-btn-secondary" data-action="cancel">CANCEL</button>
+    <button type="button" class="cm-btn cm-btn-primary" data-action="create">CREATE</button>
+  </div>
+</div>

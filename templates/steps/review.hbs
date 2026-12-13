@@ -1,0 +1,123 @@
+<div class="cm-review">
+  <h3>Review Your Character</h3>
+  <p>Review your choices below. Click <strong>FINISH</strong> to write everything to the character sheet.</p>
+
+  {{!-- Per-section status dashboard (Roll20-style). Validation is SOFT: you can still
+        FINISH with ⊗ items — blanks fall back to defaults. --}}
+  <div class="cm-review-dash">
+    {{#if hardCount}}
+    <div class="cm-review-summary cm-review-summary--error">
+      <i class="fas fa-circle-exclamation"></i>
+      Hold on — {{hardCount}} required {{#if (cmEq hardCount 1)}}section needs{{else}}sections need{{/if}}
+      attention (marked&nbsp;<i class="fas fa-circle-xmark"></i>). You can still FINISH; anything left blank uses a default.
+    </div>
+    {{else}}
+    <div class="cm-review-summary cm-review-summary--ok">
+      <i class="fas fa-circle-check"></i> Everything required is filled in — review below and click FINISH.
+    </div>
+    {{/if}}
+    <div class="cm-review-cards">
+      {{#each reviewSections}}
+      <div class="cm-review-card cm-review-card--{{status}}">
+        <div class="cm-review-card-head">
+          <span class="cm-review-badge">
+            {{#if (cmEq status "error")}}<i class="fas fa-circle-xmark"></i>
+            {{else if (cmEq status "warn")}}<i class="fas fa-triangle-exclamation"></i>
+            {{else}}<i class="fas fa-circle-check"></i>{{/if}}
+          </span>
+          <span class="cm-review-card-title">{{title}}</span>
+          {{#unless (cmEq status "ok")}}
+          <button class="cm-btn cm-btn-ghost cm-btn-sm" data-action="goToStep" data-step-index="{{stepIdx}}">Return</button>
+          {{/unless}}
+        </div>
+        {{#if lines.length}}
+        <ul class="cm-review-card-lines">
+          {{#each lines}}<li class="{{#if hard}}cm-line-hard{{else}}cm-line-soft{{/if}}">{{text}}</li>{{/each}}
+        </ul>
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+  </div>
+
+  <div class="cm-review-grid">
+
+    <div class="cm-review-section">
+      <h4>Identity</h4>
+      <table class="cm-review-table">
+        <tr><th>Name</th><td>{{cmOr bio.name "Unnamed"}}</td></tr>
+        <tr><th>Race</th><td>{{cmOr raceName "None selected"}}</td></tr>
+        {{#if subraceName}}<tr><th>Subrace</th><td>{{subraceName}}</td></tr>{{/if}}
+        <tr><th>Class</th><td>{{cmOr className "None selected"}}</td></tr>
+        {{#if subclassName}}<tr><th>Subclass</th><td>{{subclassName}}</td></tr>{{/if}}
+        <tr><th>Background</th><td>{{cmOr backgroundName "None selected"}}</td></tr>
+      </table>
+    </div>
+
+    <div class="cm-review-section">
+      <h4>Ability Scores</h4>
+      <table class="cm-review-table">
+        <thead><tr><th>Ability</th><th>Base</th><th>Racial</th><th>Total</th></tr></thead>
+        <tbody>
+        {{#each abilityRows}}
+        <tr>
+          <th>{{label}}</th>
+          <td>{{base}}</td>
+          <td class="cm-bonus">{{bonus}}</td>
+          <td class="cm-total"><strong>{{total}}</strong></td>
+        </tr>
+        {{/each}}
+        </tbody>
+      </table>
+    </div>
+
+    {{#if (cmEq equipMode "gold")}}
+    {{#if startingGold}}
+    <div class="cm-review-section">
+      <h4>Starting Gold</h4>
+      <p>{{startingGold}} gp added to your coin purse on FINISH.</p>
+    </div>
+    {{/if}}
+    {{else}}
+    {{#if equipment.length}}
+    <div class="cm-review-section">
+      <h4>Starting Equipment</h4>
+      <ul class="cm-review-list">
+        {{#each equipment}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+    {{/if}}
+
+    {{#if spells.length}}
+    <div class="cm-review-section">
+      <h4>Spells</h4>
+      <ul class="cm-review-list">
+        {{#each spells}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+
+    {{#if feats.length}}
+    <div class="cm-review-section">
+      <h4>Feats</h4>
+      <ul class="cm-review-list">
+        {{#each feats}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+
+    {{#if bio.backstory}}
+    <div class="cm-review-section cm-review-full">
+      <h4>Backstory</h4>
+      <p>{{bio.backstory}}</p>
+    </div>
+    {{/if}}
+
+  </div>
+
+  <p class="cm-review-note">
+    <i class="fas fa-info-circle"></i>
+    Clicking <strong>FINISH</strong> will update this character's actor sheet and cannot be easily undone.
+  </p>
+</div>

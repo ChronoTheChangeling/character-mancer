@@ -1,0 +1,60 @@
+<div class="cm-shell">
+
+  {{!-- ── Header ── --}}
+  <div class="cm-header">
+    <div class="cm-logo">
+      <span class="cm-logo-top">CHARACTER</span>
+      <span class="cm-logo-bottom">MANCER</span>
+    </div>
+    <div class="cm-logo-sub">DUNGEONS &amp; DRAGONS</div>
+  </div>
+
+  {{!-- ── Step nav ── --}}
+  <nav class="cm-stepnav">
+    {{#each steps}}
+    <button class="cm-step-pill {{#if (cmEq @index ../currentStepIndex)}}active{{/if}} {{#if (cmLt @index ../currentStepIndex)}}done{{/if}}"
+            data-action="goToStep"
+            data-step-index="{{@index}}">
+      {{cmUpper (lookup ../steps @index)}}
+    </button>
+    {{/each}}
+    <button class="cm-step-pill cancel" data-action="cancel">CANCEL</button>
+  </nav>
+
+  {{!-- ── Stat preview ── --}}
+  <div class="cm-stat-bar">
+    {{#each preview.abilities}}
+    <div class="cm-stat-chip">
+      <span class="cm-stat-val">{{display}}</span>
+      <span class="cm-stat-lbl">{{label}}</span>
+    </div>
+    {{/each}}
+    <div class="cm-hp-chip">
+      <span class="cm-stat-val">{{preview.hp}}</span>
+      <span class="cm-stat-lbl">Hit Points</span>
+    </div>
+  </div>
+
+  {{!-- ── Step content ── --}}
+  <div class="cm-step-content">
+    {{{stepHTML}}}
+  </div>
+
+  {{!-- ── Footer nav ── --}}
+  <div class="cm-footer">
+    {{#unless isFirstStep}}
+    <button class="cm-btn cm-btn-secondary" data-action="back">BACK</button>
+    {{else}}
+    <span></span>
+    {{/unless}}
+
+    <button class="cm-btn cm-btn-ghost" data-action="backToTop">BACK TO TOP</button>
+
+    {{#if isLastStep}}
+    <button class="cm-btn cm-btn-primary" data-action="finish">FINISH</button>
+    {{else}}
+    <button class="cm-btn cm-btn-primary" data-action="next">NEXT</button>
+    {{/if}}
+  </div>
+
+</div>

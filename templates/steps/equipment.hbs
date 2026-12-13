@@ -1,0 +1,111 @@
+<div class="cm-equipment">
+  <h3>Starting Equipment</h3>
+
+  <div class="cm-equip-mode">
+    <label class="cm-radio-label">
+      <input type="radio" name="equip_mode" value="items" {{#if (cmEq equipMode "items")}}checked{{/if}}>
+      Take Starting Equipment Package
+    </label>
+    <label class="cm-radio-label">
+      <input type="radio" name="equip_mode" value="gold" {{#if (cmEq equipMode "gold")}}checked{{/if}}>
+      Take Starting Gold{{#if goldDisplay}} ({{goldDisplay}}){{/if}}
+    </label>
+  </div>
+
+  {{#if (cmEq equipMode "gold")}}
+  <div class="cm-equip-gold">
+    <p>Your character begins with <strong>{{cmOr goldFormulaDisplay goldDisplay}}</strong> to spend on gear.</p>
+    <p class="cm-equip-gold-warn"><i class="fas fa-triangle-exclamation"></i> Choosing gold means you
+      forgo <strong>both</strong> your class <em>and</em> background starting equipment — you receive only the gold.</p>
+    <div class="cm-gold-roll-row">
+      {{#if goldFormula}}
+      <button type="button" class="cm-btn cm-btn-secondary cm-btn-sm" data-gold-roll data-gold-formula="{{goldFormula}}">
+        <i class="fas fa-dice-d20"></i> Roll for gold
+      </button>
+      {{/if}}
+      <label class="cm-gold-amount">Starting gold (gp)
+        <input type="number" min="0" step="1" data-gold-amount value="{{goldValue}}" placeholder="{{goldFallback}}">
+      </label>
+    </div>
+    <p class="cm-hint">Roll for your gold (the roll is posted to chat) or type an amount. If left blank, your class's
+      average ({{goldFallback}} gp) is used. It's added to your coin purse on FINISH.</p>
+  </div>
+  {{else}}
+
+  {{#if hasAny}}
+  <p class="cm-hint">Pick an option in each group. Hover an item to see its description. Rows marked <i class="fas fa-hand-pointer"></i> let you choose a specific weapon or item of that type.</p>
+
+  {{#each sections}}
+  <div class="cm-equip-section">
+    <h4>{{title}}</h4>
+
+    {{#each groups}}
+    <div class="cm-equip-group {{#if fixed}}cm-equip-group--fixed{{/if}}">
+
+      {{#unless fixed}}
+      <div class="cm-equip-options">
+        {{#each options}}
+        <label class="cm-radio-label cm-equip-opt {{#if selected}}active{{/if}}">
+          <input type="radio" name="eqg_{{../section}}_{{../gidx}}"
+                 data-equip-group="{{../gidx}}" data-equip-section="{{../section}}"
+                 value="{{key}}" {{#if selected}}checked{{/if}}>
+          <span><strong>({{cmUpper key}})</strong> {{summary}}</span>
+        </label>
+        {{/each}}
+      </div>
+      {{/unless}}
+
+      <div class="cm-spell-list cm-equip-rows">
+        {{#each rows}}
+
+        {{#if isItem}}
+        <div class="cm-spell-item cm-equip-row" data-cm-tt-pack="{{packId}}" data-cm-tt-id="{{id}}">
+          <img class="cm-spell-icon" src="{{img}}" alt="">
+          <span class="cm-spell-name">{{label}}</span>
+        </div>
+        {{/if}}
+
+        {{#if isType}}
+        <div class="cm-spell-item cm-equip-row cm-equip-typepick">
+          <i class="fas fa-hand-pointer"></i>
+          <select data-equip-typepick data-equip-section="{{section}}" data-equip-group="{{gidx}}" data-equip-row="{{ridx}}">
+            <option value="">{{label}} — choose…</option>
+            {{#each options}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+            {{/each}}
+          </select>
+        </div>
+        {{/if}}
+
+        {{#if isGold}}
+        <div class="cm-spell-item cm-equip-row cm-equip-goldrow">
+          <i class="fas fa-coins"></i>
+          <span class="cm-spell-name">{{label}}</span>
+        </div>
+        {{/if}}
+
+        {{#if isSpecial}}
+        <div class="cm-spell-item cm-equip-row cm-equip-specialrow">
+          <i class="fas fa-box-open"></i>
+          <span class="cm-spell-name">{{label}}</span>
+        </div>
+        {{/if}}
+
+        {{/each}}
+      </div>
+    </div>
+    {{/each}}
+
+  </div>
+  {{/each}}
+
+  {{else}}
+  <div class="cm-desc-placeholder">
+    <p>No starting equipment data found for this class and background — choose them first,
+       or add items manually on the character sheet after creation.</p>
+  </div>
+  {{/if}}
+
+  {{/if}}
+
+</div>

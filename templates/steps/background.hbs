@@ -1,0 +1,261 @@
+<div class="cm-two-col">
+  <div class="cm-left">
+
+    <h3>Choose a Background</h3>
+
+    {{#if backgrounds.length}}
+    <div class="cm-field">
+      <label for="cm-background">Background <span class="cm-required">* REQUIRED</span></label>
+      <select id="cm-background" name="background">
+        <option value="">Choose…</option>
+        {{#each backgrounds}}
+        <option value="{{_id}}" {{#if (cmEq _id ../selected._id)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+        <option value="__custom__" {{#if isCustom}}selected{{/if}}>— Custom Background —</option>
+      </select>
+    </div>
+    {{else}}
+    <p class="cm-warning">No backgrounds found in compendiums. Use Plutonium to import backgrounds first.</p>
+    {{/if}}
+
+    {{#if isCustom}}
+    {{!-- ── Custom background form (Roll20-style, one-off for this character) ── --}}
+    <div class="cm-custom-form" data-cx-scope="bg">
+      <div class="cm-field">
+        <label>Custom Background Name <span class="cm-required">* REQUIRED</span></label>
+        <input type="text" data-cx-name value="{{custom.name}}" placeholder="e.g. Lighthouse Keeper">
+      </div>
+
+      {{#if custom.bgBonus.active}}
+      {{!-- 2024 race selected → the background carries the ability bonus --}}
+      <div class="cm-field cm-bg-bonus">
+        <label>Ability Scores <span class="cm-hint">(2024 rules — the background grants the bonus)</span></label>
+        <div class="cm-asi-mode">
+          <label class="cm-radio">
+            <input type="radio" name="bgBonusMode" value="21" {{#if custom.bgBonus.is21}}checked{{/if}}>
+            +2 to one ability, +1 to another
+          </label>
+          <label class="cm-radio">
+            <input type="radio" name="bgBonusMode" value="111" {{#if custom.bgBonus.is111}}checked{{/if}}>
+            +1 to three abilities
+          </label>
+        </div>
+        {{#if custom.bgBonus.is21}}
+        <div class="cm-custom-row3" style="grid-template-columns:1fr 1fr;">
+          <div class="cm-field">
+            <label>+2 to</label>
+            <select name="bgBonusPlus2">
+              {{#each custom.bgBonus.options}}
+              <option value="{{key}}" {{#if (cmEq key ../custom.bgBonus.plus2)}}selected{{/if}}>{{label}}</option>
+              {{/each}}
+            </select>
+          </div>
+          <div class="cm-field">
+            <label>+1 to</label>
+            <select name="bgBonusPlus1">
+              {{#each custom.bgBonus.options}}
+              <option value="{{key}}" {{#if (cmEq key ../custom.bgBonus.plus1)}}selected{{/if}} {{#if (cmEq key ../custom.bgBonus.plus2)}}disabled{{/if}}>{{label}}</option>
+              {{/each}}
+            </select>
+          </div>
+        </div>
+        {{else}}
+        <div class="cm-custom-row3">
+          {{#each custom.bgBonus.slots111}}
+          <div class="cm-field">
+            <label>+1 to</label>
+            <select name="{{name}}">
+              {{#each options}}
+              <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
+              {{/each}}
+            </select>
+          </div>
+          {{/each}}
+        </div>
+        {{/if}}
+      </div>
+      {{/if}}
+
+      <div class="cm-field">
+        <label>Proficiencies <span class="cm-hint">(backgrounds normally grant two skills)</span></label>
+        {{#each custom.profRows}}
+        <div class="cm-custom-prof-row">
+          <select data-cx-prof-type data-idx="{{idx}}">
+            {{#each typeOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{#if isSkill}}
+          <select data-cx-prof-value data-idx="{{idx}}">
+            <option value="">Choose a skill…</option>
+            {{#each skillOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{else}}
+          <input type="text" data-cx-prof-value data-idx="{{idx}}" value="{{value}}" placeholder="e.g. Navigator's tools / Common">
+          {{/if}}
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-prof-del data-idx="{{idx}}" title="Remove">✕</button>
+        </div>
+        {{/each}}
+        <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-prof-add>+ Add Proficiency</button>
+      </div>
+
+      <div class="cm-field">
+        <label>Custom Background Features</label>
+        {{#each custom.featureRows}}
+        <div class="cm-custom-feat-row">
+          <div class="cm-custom-feat-head">
+            <input type="text" data-cx-feat-name data-idx="{{idx}}" value="{{name}}" placeholder="Feature name (e.g. Keeper's Watch)">
+            <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-feat-del data-idx="{{idx}}" title="Remove">✕</button>
+          </div>
+          <textarea data-cx-feat-desc data-idx="{{idx}}" rows="3" placeholder="What the feature does…">{{desc}}</textarea>
+        </div>
+        {{/each}}
+        <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-feat-add>+ Add Feature</button>
+      </div>
+
+      <p class="cm-hint-text">Personality traits, ideals, bonds and flaws live on the
+        <strong>Bio</strong> step — fill them in there.</p>
+    </div>
+    {{/if}}
+
+    {{#if selected}}
+    {{#if (cmOr bgSkills.fixedLabels.length bgSkills.choose)}}
+    <div class="cm-field cm-bg-skills">
+      <label>Skill Proficiencies <span class="cm-hint">(from background)</span></label>
+      {{#if bgSkills.fixedLabels.length}}
+      <p class="cm-bg-skills-fixed">
+        {{#each bgSkills.fixedLabels}}<strong>{{this}}</strong>{{#unless @last}}, {{/unless}}{{/each}}
+      </p>
+      {{/if}}
+      {{#if bgSkills.choose}}
+      {{#each bgSkills.choose.slots}}
+      <select data-bg-skill-slot="{{slot}}" class="cm-skill-select">
+        <option value="">Choose a skill…</option>
+        {{#each options}}
+        <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}} {{#if takenByClass}}disabled{{/if}}>{{label}}{{#if takenByClass}} — from class{{/if}}</option>
+        {{/each}}
+      </select>
+      {{/each}}
+      {{/if}}
+    </div>
+    {{/if}}
+
+    {{#if langChoice.choose}}
+    <div class="cm-field cm-lang-choices">
+      <label>Language Proficiencies <span class="cm-hint">(choose {{langChoice.choose}})</span></label>
+      {{#each langChoice.slots}}
+      <select data-lang-slot="{{slot}}" data-lang-source="bg" class="cm-skill-select">
+        <option value="">Choose a language…</option>
+        {{#each options}}
+        <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}{{#if disabled}} — already known{{/if}}</option>
+        {{/each}}
+      </select>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/if}}
+
+    {{#if hasTraits}}
+    <div class="cm-background-traits">
+      <div class="cm-fact-label cm-fact-sublabel"><i class="fas fa-masks-theater"></i> Suggested Characteristics</div>
+      {{#if traitsGeneric}}
+      <p class="cm-hint-text">This background prints no personality tables, so these are
+        general D&amp;D suggestions — pick, roll, or write your own on the Bio step.</p>
+      {{/if}}
+
+      {{#if specialty.length}}
+      <div class="cm-field">
+        <label>Background Specialty</label>
+        <select name="bg_specialty">
+          <option value="">Choose…</option>
+          {{#each specialty}}
+          <option value="{{this}}" {{#if (cmEq this ../selSpec)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
+
+      {{#if personality.length}}
+      <div class="cm-field">
+        <label>Personality Traits <span class="cm-hint">(Choose 2)</span>
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm cm-roll-trait" data-bg-roll="personality" title="Roll two"><i class="fas fa-dice-d20"></i></button>
+        </label>
+        <select name="bg_trait1">
+          <option value="">Choose a trait…</option>
+          {{#each personality}}
+          <option value="{{this}}" {{#if (cmEq this ../selTrait1)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+        <select name="bg_trait2" style="margin-top:4px">
+          <option value="">Choose a second trait…</option>
+          {{#each personality}}
+          <option value="{{this}}" {{#if (cmEq this ../selTrait2)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
+
+      {{#if ideal.length}}
+      <div class="cm-field">
+        <label>Ideal
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm cm-roll-trait" data-bg-roll="ideal" title="Roll"><i class="fas fa-dice-d20"></i></button>
+        </label>
+        <select name="bg_ideal">
+          <option value="">Choose an ideal…</option>
+          {{#each ideal}}
+          <option value="{{this}}" {{#if (cmEq this ../selIdeal)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
+
+      {{#if bond.length}}
+      <div class="cm-field">
+        <label>Bond
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm cm-roll-trait" data-bg-roll="bond" title="Roll"><i class="fas fa-dice-d20"></i></button>
+        </label>
+        <select name="bg_bond">
+          <option value="">Choose a bond…</option>
+          {{#each bond}}
+          <option value="{{this}}" {{#if (cmEq this ../selBond)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
+
+      {{#if flaw.length}}
+      <div class="cm-field">
+        <label>Flaw
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm cm-roll-trait" data-bg-roll="flaw" title="Roll"><i class="fas fa-dice-d20"></i></button>
+        </label>
+        <select name="bg_flaw">
+          <option value="">Choose a flaw…</option>
+          {{#each flaw}}
+          <option value="{{this}}" {{#if (cmEq this ../selFlaw)}}selected{{/if}}>{{this}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/if}}
+
+    </div>
+    {{/if}}
+
+  </div>
+
+  <div class="cm-right cm-desc-panel">
+    {{#if isCustom}}
+    <div class="cm-desc-placeholder">
+      <p><strong>Custom Background</strong></p>
+      <p>Build your homebrew background with the form on the left — name it, grant its
+         proficiencies, and add its feature. Everything lands on the character sheet when
+         you click FINISH; nothing is added to the shared compendiums.</p>
+    </div>
+    {{else if descHTML}}
+    <div class="cm-desc-content">
+      {{{descHTML}}}
+    </div>
+    {{else}}
+    <div class="cm-desc-placeholder">
+      <p>Select a background to see its feature, skill proficiencies, and starting equipment.</p>
+    </div>
+    {{/if}}
+  </div>
+</div>

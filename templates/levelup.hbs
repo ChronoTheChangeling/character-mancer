@@ -1,0 +1,62 @@
+<div class="cm-shell">
+
+  {{!-- ── Header ── --}}
+  <div class="cm-header">
+    <div class="cm-logo">
+      <span class="cm-logo-top">LEVEL</span>
+      <span class="cm-logo-bottom">UP</span>
+    </div>
+    <div class="cm-logo-sub">{{actorName}}</div>
+  </div>
+
+  {{!-- ── Step nav ── --}}
+  <nav class="cm-stepnav">
+    {{#each steps}}
+    <button class="cm-step-pill {{#if (cmEq @index ../currentStepIndex)}}active{{/if}} {{#if (cmLt @index ../currentStepIndex)}}done{{/if}}"
+            data-action="goToStep"
+            data-step-index="{{@index}}">
+      {{cmUpper (lookup ../steps @index)}}
+    </button>
+    {{/each}}
+    <button class="cm-step-pill cancel" data-action="cancel">CANCEL</button>
+  </nav>
+
+  {{!-- ── Level-up summary bar ── --}}
+  <div class="cm-stat-bar">
+    <div class="cm-stat-chip">
+      <span class="cm-stat-val">{{summary.totalCurrent}} → {{summary.totalTarget}}</span>
+      <span class="cm-stat-lbl">Total Level</span>
+    </div>
+    <div class="cm-stat-chip">
+      <span class="cm-stat-val">{{summary.prof}}</span>
+      <span class="cm-stat-lbl">Proficiency</span>
+    </div>
+    <div class="cm-hp-chip">
+      <span class="cm-stat-val">{{summary.hpNow}} → {{summary.hpAfter}}</span>
+      <span class="cm-stat-lbl">Hit Points{{#if summary.hpNote}} ({{summary.hpNote}}){{/if}}</span>
+    </div>
+  </div>
+
+  {{!-- ── Step content ── --}}
+  <div class="cm-step-content">
+    {{{stepHTML}}}
+  </div>
+
+  {{!-- ── Footer nav ── --}}
+  <div class="cm-footer">
+    {{#unless isFirstStep}}
+    <button class="cm-btn cm-btn-secondary" data-action="back">BACK</button>
+    {{else}}
+    <span></span>
+    {{/unless}}
+
+    <span></span>
+
+    {{#if isLastStep}}
+    <button class="cm-btn cm-btn-primary" data-action="finish">LEVEL UP</button>
+    {{else}}
+    <button class="cm-btn cm-btn-primary" data-action="next">NEXT</button>
+    {{/if}}
+  </div>
+
+</div>

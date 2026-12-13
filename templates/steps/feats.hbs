@@ -1,0 +1,31 @@
+<div class="cm-two-col">
+  <div class="cm-left">
+    <h3>Choose a Feat</h3>
+
+    <p class="cm-hint">{{featHint}}</p>
+
+    {{#if feats.length}}
+    <div class="cm-field">
+      <label for="cm-feat">Feat{{#unless grantsFeat}} <span class="cm-optional">(optional)</span>{{/unless}}</label>
+      <select id="cm-feat" name="feat">
+        <option value="">None</option>
+        {{#each feats}}
+        <option value="{{_id}}" {{#if (cmIncludes ../selected _id)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{else}}
+    <p class="cm-warning">No feats found. Use Plutonium to import feats.</p>
+    {{/if}}
+  </div>
+
+  <div class="cm-right cm-desc-panel">
+    {{#if descHTML}}
+    <div class="cm-desc-content">{{{descHTML}}}</div>
+    {{else}}
+    <div class="cm-desc-placeholder">
+      <p>Select a feat to see its prerequisites and effects.</p>
+    </div>
+    {{/if}}
+  </div>
+</div>

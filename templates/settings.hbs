@@ -1,0 +1,103 @@
+<div class="character-mancer-settings">
+
+  <div class="form-group">
+    <label>Ruleset Year</label>
+    <div class="form-fields">
+      <select name="year">
+        <option value="any"  {{#if (cmEq year "any") }}selected{{/if}}>Any — all content allowed</option>
+        <option value="2014" {{#if (cmEq year "2014")}}selected{{/if}}>2014 Rules</option>
+        <option value="2024" {{#if (cmEq year "2024")}}selected{{/if}}>2024 Rules (24PHB)</option>
+      </select>
+    </div>
+    <p class="notes">Choosing a year shows only books from that edition. Select Any to allow content from both.</p>
+  </div>
+
+  <div class="cm-settings-books">
+
+    <div class="cm-book-group" data-year="2014" {{#unless show2014}}style="display:none"{{/unless}}>
+      <div class="cm-book-group-header">
+        <h3>2014 Source Books</h3>
+        <span class="cm-book-group-actions">
+          <button type="button" data-action="selectAll"  data-year="2014">All</button>
+          <button type="button" data-action="selectNone" data-year="2014">None</button>
+        </span>
+      </div>
+      {{#each books2014}}
+      <div class="form-group cm-book-row">
+        <label>{{name}} <span class="cm-src-abbr">({{abbr}})</span></label>
+        <div class="form-fields">
+          <input type="checkbox" name="{{abbr}}" {{#if checked}}checked{{/if}}>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+
+    <div class="cm-book-group" data-year="2024" {{#unless show2024}}style="display:none"{{/unless}}>
+      <div class="cm-book-group-header">
+        <h3>2024 Source Books</h3>
+        <span class="cm-book-group-actions">
+          <button type="button" data-action="selectAll"  data-year="2024">All</button>
+          <button type="button" data-action="selectNone" data-year="2024">None</button>
+        </span>
+      </div>
+      {{#each books2024}}
+      <div class="form-group cm-book-row">
+        <label>{{name}} <span class="cm-src-abbr">({{cmOr displayAbbr abbr}})</span></label>
+        <div class="form-fields">
+          <input type="checkbox" name="{{abbr}}" {{#if checked}}checked{{/if}}>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+
+    {{#if packs2014.length}}
+    <div class="cm-book-group cm-pack-group" data-year="2014" {{#unless show2014}}style="display:none"{{/unless}}>
+      <div class="cm-book-group-header">
+        <h3>2014 Compendium Packs</h3>
+        <span class="cm-book-group-actions">
+          <button type="button" data-action="packAll"  data-year="2014">All</button>
+          <button type="button" data-action="packNone" data-year="2014">None</button>
+        </span>
+      </div>
+      {{#each packs2014}}
+      <div class="form-group cm-book-row">
+        <label title="{{name}}">{{label}} <span class="cm-src-abbr">({{count}} items)</span></label>
+        <div class="form-fields">
+          <input type="checkbox" name="{{key}}" {{#if checked}}checked{{/if}}>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{#if packs2024.length}}
+    <div class="cm-book-group cm-pack-group" data-year="2024" {{#unless show2024}}style="display:none"{{/unless}}>
+      <div class="cm-book-group-header">
+        <h3>2024 Compendium Packs</h3>
+        <span class="cm-book-group-actions">
+          <button type="button" data-action="packAll"  data-year="2024">All</button>
+          <button type="button" data-action="packNone" data-year="2024">None</button>
+        </span>
+      </div>
+      {{#each packs2024}}
+      <div class="form-group cm-book-row">
+        <label title="{{name}}">{{label}} <span class="cm-src-abbr">({{count}} items)</span></label>
+        <div class="form-fields">
+          <input type="checkbox" name="{{key}}" {{#if checked}}checked{{/if}}>
+        </div>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    <p class="notes">Unticked packs are hidden from the creation and level-up wizards for every player.</p>
+
+  </div>
+
+  <footer class="sheet-footer flexrow">
+    <button type="submit">
+      <i class="fas fa-save"></i> Save Restrictions
+    </button>
+  </footer>
+
+</div>

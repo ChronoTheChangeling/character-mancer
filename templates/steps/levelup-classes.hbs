@@ -1,0 +1,159 @@
+<div class="cm-two-col">
+  <div class="cm-left">
+
+    <h3>Classes</h3>
+    <p class="cm-hint-text">Use the stepper to add levels. Add a second class to multiclass.</p>
+
+    {{#each cards}}
+    <div class="cm-lvl-card {{#if needsSubclass}}cm-pending-card{{/if}}">
+      <div class="cm-lvl-card-head">
+        <span class="cm-lvl-name">{{name}} <span class="cm-lvl-src">({{sourceAbbr}}, d{{die}})</span></span>
+        <span class="cm-lvl-stepper">
+          Level
+          <button type="button" class="cm-step-btn" data-lvl-delta="-1" data-cls-idx="{{idx}}" {{#unless canMinus}}disabled{{/unless}}>−</button>
+          <span class="cm-lvl-badge">{{targetLevel}}</span>
+          <button type="button" class="cm-step-btn" data-lvl-delta="1" data-cls-idx="{{idx}}" {{#unless canPlus}}disabled{{/unless}}>+</button>
+        </span>
+      </div>
+      {{#if levelsAdded}}
+      <div class="cm-lvl-added">+{{levelsAdded}} level{{#if (cmGte levelsAdded 2)}}s{{/if}} (was {{currentLevel}})</div>
+      {{/if}}
+      {{#if subclassName}}
+      <div class="cm-lvl-subclass"><i class="fas fa-sitemap"></i> {{subclassName}}</div>
+      {{/if}}
+      {{#if hasSubclassUI}}
+      <div class="cm-field cm-subclass-field">
+        <label>Subclass <span class="cm-required">* CHOOSE AT LEVEL {{pickLevel}}</span></label>
+        {{#if subclasses.length}}
+        <select data-subclass-for="{{idx}}">
+          <option value="">Choose…</option>
+          {{#each subclasses}}
+          <option value="{{_id}}" {{#if (cmEq _id ../selectedSubclass)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+          {{/each}}
+        </select>
+        {{else}}
+        <p class="cm-warning">No subclasses imported for this class.</p>
+        {{/if}}
+      </div>
+      {{/if}}
+    </div>
+    {{/each}}
+
+    <div class="cm-lvl-card cm-hpmode-card">
+      <div class="cm-lvl-card-head">
+        <span class="cm-lvl-name"><i class="fas fa-heart"></i> Hit Points per level</span>
+      </div>
+      <div class="cm-asi-mode">
+        <label class="cm-radio">
+          <input type="radio" name="hpMode" value="average" {{#if (cmEq hpMode "average")}}checked{{/if}}>
+          Average (fixed — half the die + 1)
+        </label>
+        <label class="cm-radio">
+          <input type="radio" name="hpMode" value="roll" {{#if (cmEq hpMode "roll")}}checked{{/if}}>
+          Roll (the dice are rolled when you finish; results posted to chat)
+        </label>
+        <label class="cm-radio">
+          <input type="radio" name="hpMode" value="max" {{#if (cmEq hpMode "max")}}checked{{/if}}>
+          Maximum (full die value)
+        </label>
+      </div>
+      {{#if isRollMode}}
+      <div class="cm-hp-rolls">
+        {{#if hpRollRows.length}}
+        {{#each hpRollRows}}
+        <div class="cm-hp-roll-row">
+          <span class="cm-lvl-diamond">{{level}}</span>
+          <span class="cm-hp-roll-label">{{className}} — d{{die}}</span>
+          {{#if roll}}
+          <span class="cm-hp-roll-result"><i class="fas fa-dice-d20"></i> {{roll}}</span>
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-hp-roll="{{key}}" data-die="{{die}}" title="Re-roll this die">↻</button>
+          {{else}}
+          <button type="button" class="cm-btn cm-btn-sm" data-hp-roll="{{key}}" data-die="{{die}}">
+            <i class="fas fa-dice-d20"></i> Roll
+          </button>
+          {{/if}}
+        </div>
+        {{/each}}
+        {{#if hpUnrolled}}
+        <button type="button" class="cm-btn cm-btn-sm cm-hp-rollall" data-hp-rollall>
+          <i class="fas fa-dice"></i> Roll All Remaining
+        </button>
+        {{/if}}
+        {{else}}
+        <p class="cm-hint-text">Add a level with the + stepper — each new level gets its own die to roll here.</p>
+        {{/if}}
+      </div>
+      {{/if}}
+    </div>
+
+    {{#if newCard}}
+    <div class="cm-lvl-card cm-lvl-new {{#if newCard.needsSubclass}}cm-pending-card{{/if}}">
+      <div class="cm-lvl-card-head">
+        <span class="cm-lvl-name">{{newCard.name}} <span class="cm-lvl-src">({{newCard.sourceAbbr}}, d{{newCard.die}}) · NEW</span></span>
+        <span class="cm-lvl-stepper">
+          Level
+          <button type="button" class="cm-step-btn" data-lvl-delta="-1" data-cls-idx="new" {{#unless newCard.canMinus}}disabled{{/unless}}>−</button>
+          <span class="cm-lvl-badge">{{newCard.targetLevel}}</span>
+          <button type="button" class="cm-step-btn" data-lvl-delta="1" data-cls-idx="new" {{#unless newCard.canPlus}}disabled{{/unless}}>+</button>
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-action="removeNewClass" title="Remove this class">✕</button>
+        </span>
+      </div>
+      {{#unless newCard.prereqOk}}
+      <div class="cm-warning"><i class="fas fa-exclamation-triangle"></i>
+        Multiclass prerequisite not met: {{newCard.prereqLabel}}. You can continue, but check with your GM.
+      </div>
+      {{/unless}}
+      {{#if newCard.hasSubclassUI}}
+      <div class="cm-field cm-subclass-field">
+        <label>Subclass <span class="cm-required">* CHOOSE AT LEVEL {{newCard.pickLevel}}</span></label>
+        {{#if newCard.subclasses.length}}
+        <select data-subclass-for="new">
+          <option value="">Choose…</option>
+          {{#each newCard.subclasses}}
+          <option value="{{_id}}" {{#if (cmEq _id ../newCard.selectedSubclass)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+          {{/each}}
+        </select>
+        {{else}}
+        <p class="cm-warning">No subclasses imported for this class.</p>
+        {{/if}}
+      </div>
+      {{/if}}
+    </div>
+    {{else}}
+    <div class="cm-field cm-addclass-field">
+      <label>Add a Class (multiclass)</label>
+      <select name="newClass" {{#if atCap}}disabled{{/if}}>
+        <option value="">— none —</option>
+        {{#each classOptions}}
+        <option value="{{_id}}">{{cmOr cmLabel name}}</option>
+        {{/each}}
+      </select>
+      {{#if atCap}}<p class="cm-hint-text">Total level 20 reached.</p>{{/if}}
+    </div>
+    {{/if}}
+
+  </div>
+
+  <div class="cm-right cm-desc-panel">
+    <div class="cm-desc-content">
+      <h3>New Features</h3>
+      {{#if featureGroups.length}}
+        {{#each featureGroups}}
+        <h4 class="cm-feat-group-title">{{title}}</h4>
+        {{#if multiclassNote}}<p class="cm-hint-text">{{multiclassNote}}</p>{{/if}}
+        {{#if features.length}}
+        <ul class="cm-feature-list">
+          {{#each features}}
+          <li class="cm-feature-row"><span class="cm-lvl-diamond">{{level}}</span> {{name}}{{#if isSubclass}} <span class="cm-lvl-src">(subclass)</span>{{/if}}{{#if improves}} <span class="cm-lvl-src">— improves {{improves}}</span>{{/if}}</li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <p class="cm-hint-text">No new features at these levels.</p>
+        {{/if}}
+        {{/each}}
+      {{else}}
+      <p class="cm-hint-text">Add a level with the + stepper to preview the features you'll gain — they appear here tagged with the level that unlocks them, just like Roll20.</p>
+      {{/if}}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,132 @@
+<div class="cm-token-step">
+  <h3>Portrait &amp; Token</h3>
+  <p class="cm-hint-text">Set your character's <strong>portrait</strong> (shown on the sheet
+    and in chat) and the <strong>token</strong> (the piece placed on the map).
+    <strong>Browse / Upload</strong> opens your computer's file picker; the file is saved to
+    the module's <code>Mancer Art</code> folder under your character's name.
+    {{#unless canUpload}}<br><em>Uploading needs file permission from your GM — until then,
+    paste the path to an image the GM has already added.</em>{{/unless}}</p>
+
+  <div class="cm-token-grid">
+
+    {{!-- Portrait --}}
+    <div class="cm-token-slot">
+      <div class="cm-token-preview">
+        <img src="{{portraitPreview}}" alt="Portrait preview">
+      </div>
+      <label>Character Portrait</label>
+      <div class="cm-token-controls">
+        <input type="text" data-token-path="portrait" value="{{portrait}}" placeholder="path/to/portrait.webp">
+        <button type="button" class="cm-btn cm-btn-secondary cm-btn-sm" data-token-upload="portrait">
+          <i class="fas fa-upload"></i> Browse / Upload
+        </button>
+      </div>
+      <input type="file" accept="image/*" data-token-file="portrait" hidden>
+    </div>
+
+    {{!-- Token — the framing editor is always live when there's an image --}}
+    <div class="cm-token-slot">
+      <label>Token Image</label>
+      {{#if hasTokenSrc}}
+      <div class="cm-crop-stage cm-token-round">
+        <canvas data-crop-canvas width="{{cropPx}}" height="{{cropPx}}"></canvas>
+      </div>
+      <div class="cm-crop-zoomrow">
+        <i class="fas fa-magnifying-glass-minus"></i>
+        <input type="range" data-crop-zoom min="100" max="500" value="{{cropZoom}}">
+        <i class="fas fa-magnifying-glass-plus"></i>
+      </div>
+      <p class="cm-hint-text cm-crop-hint"><i class="fas fa-up-down-left-right"></i> Drag to move · scroll or slide to zoom — this is your token</p>
+      {{else}}
+      <div class="cm-token-preview cm-token-round">
+        <img src="{{#if willUsePortrait}}{{portraitPreview}}{{else}}icons/svg/mystery-man.svg{{/if}}" alt="Token preview">
+      </div>
+      <p class="cm-hint-text cm-crop-hint">{{#if willUsePortrait}}Your portrait will be used as the token. Upload a separate image to use different art for it.{{else}}Upload or pick an image to frame your token.{{/if}}</p>
+      {{/if}}
+
+      <label class="cm-radio cm-token-same">
+        <input type="checkbox" data-token-same {{#if sameAsPortrait}}checked{{/if}}>
+        Use the portrait as the token
+      </label>
+      <div class="cm-token-controls">
+        <input type="text" data-token-path="token" value="{{tokenImg}}" placeholder="path/to/token.webp">
+        <button type="button" class="cm-btn cm-btn-secondary cm-btn-sm" data-token-upload="token">
+          <i class="fas fa-upload"></i> Browse / Upload
+        </button>
+      </div>
+      <input type="file" accept="image/*" data-token-file="token" hidden>
+    </div>
+
+  </div>
+
+  {{!-- Token frame: border + background + overlay (baked into the token image) --}}
+  {{#if hasTokenSrc}}
+  <div class="cm-token-border">
+    <label class="cm-border-title"><i class="fas fa-ring"></i> Token Border</label>
+    <div class="cm-border-swatches">
+      {{#each border.styles}}
+      <button type="button" class="cm-border-swatch{{#if selected}} is-selected{{/if}}"
+              data-border-style="{{id}}" title="{{label}}">
+        <canvas data-border-swatch="{{id}}" width="{{../border.swatchPx}}" height="{{../border.swatchPx}}"></canvas>
+        <span>{{label}}</span>
+      </button>
+      {{/each}}
+    </div>
+    <div class="cm-border-controls">
+      <label class="cm-border-field">
+        <span>Colour</span>
+        <input type="color" data-border-color value="{{border.color}}">
+      </label>
+      <div class="cm-border-presets">
+        {{#each border.presets}}
+        <button type="button" class="cm-border-preset" data-border-preset="{{hex}}"
+                style="background:{{hex}}" title="{{label}}"></button>
+        {{/each}}
+      </div>
+      <label class="cm-border-field cm-border-thick">
+        <span>Thickness</span>
+        <input type="range" data-border-thickness min="2" max="36" value="{{border.thickness}}">
+      </label>
+      <label class="cm-border-field cm-border-thick">
+        <span>Opacity</span>
+        <input type="range" data-border-opacity min="0" max="100" value="{{border.opacityPct}}">
+      </label>
+    </div>
+
+    {{!-- Background fill behind the token art --}}
+    <div class="cm-border-subrow">
+      <label class="cm-radio"><input type="checkbox" data-bg-on {{#if bg.on}}checked{{/if}}>
+        Fill background behind art</label>
+      <input type="color" data-bg-color value="{{bg.color}}">
+      <span class="cm-hint-text">solid disc behind cut-out / transparent art</span>
+    </div>
+
+    {{!-- Overlay (radial light / shadow) --}}
+    <label class="cm-border-title cm-border-subtitle"><i class="fas fa-circle-half-stroke"></i> Overlay</label>
+    <div class="cm-overlay-styles">
+      {{#each overlay.styles}}
+      <button type="button" class="cm-overlay-btn{{#if selected}} is-selected{{/if}}"
+              data-overlay-style="{{id}}">{{label}}</button>
+      {{/each}}
+    </div>
+    <div class="cm-border-controls">
+      <label class="cm-radio"><input type="checkbox" data-overlay-tint-on {{#if overlay.tintOn}}checked{{/if}}> Tint</label>
+      <input type="color" data-overlay-color value="{{overlay.color}}">
+      <label class="cm-border-field cm-border-thick">
+        <span>Opacity</span>
+        <input type="range" data-overlay-opacity min="0" max="100" value="{{overlay.opacityPct}}">
+      </label>
+    </div>
+
+    <p class="cm-hint-text"><i class="fas fa-circle-info"></i> The frame is baked into your token
+      image.{{#unless canUpload}} Without upload permission your token uses Foundry's dynamic ring,
+      tinted to the border colour (ornate styles &amp; overlays need an upload).{{/unless}}</p>
+    <p class="cm-hint-text cm-border-credit">Ornate borders &amp; overlays by
+      <a href="https://rolladvantage.com/tokenstamp/" target="_blank" rel="noopener">RollAdvantage</a>
+      (Token Stamp&nbsp;2), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC&nbsp;BY&nbsp;4.0</a>.</p>
+  </div>
+  {{/if}}
+
+  <p class="cm-hint-text"><i class="fas fa-circle-info"></i> After you FINISH, drag the character
+    from the Actors sidebar onto a scene to drop its token there.</p>
+</div>

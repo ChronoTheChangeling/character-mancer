@@ -1,0 +1,102 @@
+{
+  "CMANCER": {
+    "Title": "Character Mancer",
+    "Open": "Character Mancer",
+    "Cancel": "CANCEL",
+    "Back": "BACK",
+    "BackToTop": "BACK TO TOP",
+    "Next": "NEXT",
+    "Finish": "FINISH",
+    "Steps": {
+      "start": "START",
+      "race": "RACE",
+      "class": "CLASS",
+      "abilities": "ABILITIES",
+      "background": "BACKGROUND",
+      "equipment": "EQUIPMENT",
+      "spells": "SPELLS",
+      "feats": "FEATS",
+      "bio": "BIO",
+      "review": "REVIEW"
+    },
+    "Start": {
+      "Heading": "Welcome to the Character Mancer!",
+      "Body": "The Character Mancer is a step-by-step process that makes building a character simple and streamlined. Your character sheet is only updated once the Character Mancer has been completed.",
+      "PlutoniumNote": "Content is drawn from your world compendiums. If Plutonium is active, any content you have imported will automatically appear as options.",
+      "Begin": "Get started by clicking NEXT."
+    },
+    "Race": {
+      "Heading": "Choose a Race",
+      "SubraceHeading": "Choose a Subrace",
+      "NoRaces": "No race compendium entries found. Use Plutonium to import races first.",
+      "Required": "* REQUIRED"
+    },
+    "Class": {
+      "Heading": "Choose a Class",
+      "NoClasses": "No class compendium entries found. Use Plutonium to import classes first.",
+      "Required": "* REQUIRED"
+    },
+    "Abilities": {
+      "Heading": "Set Ability Scores",
+      "Method": "Generation Method",
+      "StandardArray": "Standard Array",
+      "PointBuy": "Point Buy",
+      "Roll": "Roll",
+      "PointsRemaining": "Points Remaining",
+      "StandardArrayDesc": "Assign the values 15, 14, 13, 12, 10, and 8 to your six abilities.",
+      "PointBuyDesc": "Spend 27 points to purchase ability scores. Scores range from 8 (free) to 15 (9 points).",
+      "RollDesc": "Roll 4d6 and drop the lowest die, six times."
+    },
+    "Background": {
+      "Heading": "Choose a Background",
+      "NoBackgrounds": "No background compendium entries found. Use Plutonium to import backgrounds first.",
+      "Required": "* REQUIRED"
+    },
+    "Equipment": {
+      "Heading": "Starting Equipment",
+      "FromClass": "Class Equipment",
+      "FromBackground": "Background Equipment",
+      "NoEquipment": "No starting equipment data found for the selected class/background."
+    },
+    "Spells": {
+      "Heading": "Choose Spells",
+      "Cantrips": "Cantrips",
+      "Level1": "1st-Level Spells",
+      "NoSpells": "No spells found for this class. Use Plutonium to import spells.",
+      "NotSpellcaster": "Your class does not use spells at 1st level."
+    },
+    "Feats": {
+      "Heading": "Choose a Feat",
+      "NoFeats": "No feats found. Use Plutonium to import feats.",
+      "NotAvailable": "Your class/race/background does not grant a feat at 1st level."
+    },
+    "Bio": {
+      "Heading": "Biography & Appearance",
+      "Name": "Character Name",
+      "Age": "Age",
+      "Height": "Height",
+      "Weight": "Weight",
+      "Eyes": "Eyes",
+      "Hair": "Hair",
+      "Skin": "Skin",
+      "Backstory": "Character Backstory",
+      "Traits": "Personality Traits",
+      "Ideals": "Ideals",
+      "Bonds": "Bonds",
+      "Flaws": "Flaws"
+    },
+    "Review": {
+      "Heading": "Review Your Character",
+      "Body": "Review your choices before finalizing. Click Finish to create your character.",
+      "Race": "Race",
+      "Subrace": "Subrace",
+      "Class": "Class",
+      "Background": "Background",
+      "AbilityScores": "Ability Scores",
+      "Equipment": "Starting Equipment",
+      "Spells": "Spells",
+      "Feats": "Feats",
+      "None": "None selected"
+    }
+  }
+}

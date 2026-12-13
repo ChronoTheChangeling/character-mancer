@@ -1,0 +1,48 @@
+<div class="cm-start">
+
+  <div class="cm-start-intro">
+    <h2>Welcome to the Character Mancer</h2>
+    <p>Step through character creation in any order using the tabs above, or click NEXT to go in sequence.
+       Your character sheet is only updated when you click <strong>FINISH</strong>.</p>
+  </div>
+
+  {{!-- ── Content status ── --}}
+  {{#if noContent}}
+  <div class="cm-start-alert">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span>No compendium content found. Ask your GM to import content via Plutonium, or verify that the dnd5e compendiums are populated.</span>
+  </div>
+  {{else if allFiltered}}
+  <div class="cm-start-alert cm-start-alert--filter">
+    <i class="fas fa-filter"></i>
+    <span>The GM's source restrictions currently exclude all content.
+      {{#if isGM}}Re-enable packs or books under Configure Settings → Character Mancer → <strong>Configure Sources</strong>.{{else}}Ask your GM to adjust the Character Mancer source settings.{{/if}}</span>
+  </div>
+  {{else}}
+  <div class="cm-content-counts">
+    {{#each contentCounts}}
+    <div class="cm-count-chip">
+      <span class="cm-count-val">{{count}}</span>
+      <span class="cm-count-lbl">{{label}}</span>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+
+  {{!-- ── GM restriction notice ── --}}
+  {{#if gmRestriction.active}}
+  <div class="cm-gm-restriction">
+    <i class="fas fa-lock"></i> {{gmRestriction.label}}
+  </div>
+  {{/if}}
+
+  {{#if isGM}}
+  <div class="cm-start-section">
+    <span class="cm-filter-hint">
+      <i class="fas fa-user-shield"></i> Ruleset year, allowed books &amp; compendium packs:
+      Configure Settings → Character Mancer → <strong>Configure Sources</strong>
+    </span>
+  </div>
+  {{/if}}
+
+</div>

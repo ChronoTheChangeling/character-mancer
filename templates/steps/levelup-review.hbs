@@ -1,0 +1,80 @@
+<div class="cm-review">
+  <h3>Review Level Up</h3>
+  <p>Check the changes below, then click <strong>LEVEL UP</strong> to apply them to {{actorName}}.</p>
+
+  {{#if warnings.length}}
+  <div class="cm-review-warnings">
+    {{#each warnings}}
+    <div class="cm-review-warning">
+      <i class="fas fa-exclamation-circle"></i>
+      <span>{{msg}}</span>
+      <button class="cm-btn cm-btn-ghost cm-btn-sm" data-action="goToStep" data-step-index="{{idx}}">Return to {{stepLabel}}</button>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+
+  <div class="cm-review-grid">
+
+    <div class="cm-review-section">
+      <h4>Levels</h4>
+      <table class="cm-review-table">
+        <tr><th>Total Level</th><td>{{totalCurrent}} → <strong>{{totalTarget}}</strong></td></tr>
+        {{#each rows}}
+        <tr><th>{{label}}</th><td>{{value}}</td></tr>
+        {{/each}}
+        <tr><th>Hit Points</th><td>{{hp.now}} → <strong>{{hp.after}}</strong> (+{{hp.delta}}, {{hpNote}})</td></tr>
+      </table>
+    </div>
+
+    {{#if features.length}}
+    <div class="cm-review-section">
+      <h4>New Features</h4>
+      <ul class="cm-review-list">
+        {{#each features}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+
+    {{#if asiSummary.length}}
+    <div class="cm-review-section">
+      <h4>Ability Score Improvements</h4>
+      <ul class="cm-review-list">
+        {{#each asiSummary}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+
+    {{#if mcSkill}}
+    <div class="cm-review-section">
+      <h4>Multiclass Skill</h4>
+      <p>{{mcSkill}}</p>
+    </div>
+    {{/if}}
+
+    {{#if spells.length}}
+    <div class="cm-review-section">
+      <h4>New Spells</h4>
+      <ul class="cm-review-list">
+        {{#each spells}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+
+    {{#if swapNames.length}}
+    <div class="cm-review-section">
+      <h4>Replaced (Removed) Spells</h4>
+      <ul class="cm-review-list">
+        {{#each swapNames}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+
+  </div>
+
+  <p class="cm-review-note">
+    <i class="fas fa-info-circle"></i>
+    Clicking <strong>LEVEL UP</strong> updates the character sheet directly — class levels, HP,
+    new features, and spells — with no extra dialogs.
+  </p>
+</div>

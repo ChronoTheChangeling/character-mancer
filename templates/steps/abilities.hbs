@@ -1,0 +1,214 @@
+<div class="cm-abilities">
+
+  <h3>Set Ability Scores</h3>
+
+  {{!-- Method picker --}}
+  <div class="cm-method-tabs">
+    <label class="cm-method-tab {{#if (cmEq method 'standard')}}active{{/if}}">
+      <input type="radio" name="abilityMethod" value="standard" {{#if (cmEq method 'standard')}}checked{{/if}}>
+      Standard Array
+    </label>
+    <label class="cm-method-tab {{#if (cmEq method 'pointbuy')}}active{{/if}}">
+      <input type="radio" name="abilityMethod" value="pointbuy" {{#if (cmEq method 'pointbuy')}}checked{{/if}}>
+      Point Buy
+    </label>
+    <label class="cm-method-tab {{#if (cmEq method 'roll')}}active{{/if}}">
+      <input type="radio" name="abilityMethod" value="roll" {{#if (cmEq method 'roll')}}checked{{/if}}>
+      Roll
+    </label>
+    <label class="cm-method-tab {{#if (cmEq method 'custom')}}active{{/if}}">
+      <input type="radio" name="abilityMethod" value="custom" {{#if (cmEq method 'custom')}}checked{{/if}}>
+      Custom
+    </label>
+  </div>
+
+  {{!-- Standard Array --}}
+  {{#if (cmEq method 'standard')}}
+  <p class="cm-method-desc">Assign the values <strong>15, 14, 13, 12, 10, 8</strong> to your six abilities.</p>
+  <div class="cm-ability-grid">
+    {{#each abilities}}
+    <div class="cm-ability-row">
+      <label>{{label}}</label>
+      <select data-array-assign="{{key}}">
+        <option value="">Choose…</option>
+        {{#each ../arr}}
+        <option value="{{this}}"
+          {{#if (cmEq this ../score)}}selected{{/if}}>
+          {{this}}
+        </option>
+        {{/each}}
+      </select>
+      <span class="cm-mod-display">
+        {{#if score}}({{cmSign modifier}}){{else}}—{{/if}}
+      </span>
+    </div>
+    {{/each}}
+  </div>
+  <p class="cm-array-remaining">
+    Values remaining:
+    {{#if availableValues.length}}
+    {{#each availableValues}}<strong>{{this}}</strong>{{#unless @last}}, {{/unless}}{{/each}}
+    {{else}}
+    <em>All assigned</em>
+    {{/if}}
+  </p>
+  {{/if}}
+
+  {{!-- Point Buy --}}
+  {{#if (cmEq method 'pointbuy')}}
+  <p class="cm-method-desc">Spend <strong>27 points</strong> to buy ability scores (8–15).</p>
+  <div class="cm-pb-budget">Points remaining: <strong>{{pointsRemaining}}</strong></div>
+  <div class="cm-ability-grid">
+    {{#each abilities}}
+    <div class="cm-ability-row">
+      <label>{{label}}</label>
+      <div class="cm-pb-control">
+        <button data-pb-key="{{key}}" data-pb-delta="-1" {{#unless pbCanDec}}disabled{{/unless}}>−</button>
+        <span class="cm-score-val">{{score}}</span>
+        <button data-pb-key="{{key}}" data-pb-delta="1" {{#unless pbCanInc}}disabled{{/unless}}>+</button>
+      </div>
+      <span class="cm-mod-display">({{cmSign modifier}})</span>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+
+  {{!-- Roll --}}
+  {{#if (cmEq method 'roll')}}
+  {{#if prefilled}}
+  <p class="cm-method-desc"><i class="fas fa-rotate"></i>
+    <strong>Pre-filled from the previous build</strong> — re-assign the values below to
+    re-allocate them{{#if (cmEq prefilled "sheet")}} (older build: these are your previous
+    FINAL scores, so racial/background bonuses are applied as-is and NOT re-added){{/if}}.
+    Re-roll All or another method is available if your table allows it.</p>
+  {{else}}
+  <p class="cm-method-desc">Roll 4d6 (drop the lowest) six times, then assign each result to whichever ability you want.</p>
+  {{/if}}
+  <button class="cm-btn cm-btn-secondary cm-roll-btn" data-action="rollAbilities">
+    <i class="fas fa-dice-d20"></i>
+    {{#if pool}}Re-roll All{{else}}Roll Scores{{/if}}
+  </button>
+  {{#if pool}}
+  <p class="cm-array-remaining">
+    Rolled values remaining:
+    {{#if availableRolls.length}}
+    {{#each availableRolls}}<strong>{{this}}</strong>{{#unless @last}}, {{/unless}}{{/each}}
+    {{else}}
+    <em>All assigned</em>
+    {{/if}}
+  </p>
+  <div class="cm-ability-grid">
+    {{#each abilities}}
+    <div class="cm-ability-row">
+      <label>{{label}}</label>
+      <select data-roll-assign="{{key}}">
+        <option value="">Choose…</option>
+        {{#each ../rollOptions}}
+        <option value="{{idx}}" {{#if (cmEq idx ../assignedIdx)}}selected{{/if}}>{{value}}</option>
+        {{/each}}
+      </select>
+      <span class="cm-mod-display">
+        {{#if score}}({{cmSign modifier}}){{else}}—{{/if}}
+      </span>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+  {{/if}}
+
+  {{!-- Custom (manual entry) --}}
+  {{#if (cmEq method 'custom')}}
+  <p class="cm-method-desc">Type each ability score directly (1–30) — for rolls made at the table or any house-rule method.</p>
+  <div class="cm-ability-grid">
+    {{#each abilities}}
+    <div class="cm-ability-row">
+      <label>{{label}}</label>
+      <input type="number" class="cm-custom-score" data-custom-key="{{key}}" min="1" max="30" step="1" value="{{score}}">
+      <span class="cm-mod-display">({{cmSign modifier}})</span>
+    </div>
+    {{/each}}
+  </div>
+  {{/if}}
+
+  {{!-- 2014 racial ability bonus: fixed part + choose-style picks (Half-Elf etc.) --}}
+  {{#if raceBonus.active}}
+  <div class="cm-bg-bonus cm-race-bonus">
+    <h4><i class="fas fa-dragon"></i> Racial Ability Bonus — {{raceBonus.raceName}}</h4>
+    {{#if raceBonus.fixedList.length}}
+    <p class="cm-hint">Fixed bonus: {{#each raceBonus.fixedList}}<strong>{{this}}</strong>{{#unless @last}}, {{/unless}}{{/each}} — applied automatically.</p>
+    {{/if}}
+    {{#if raceBonus.choose}}
+    <p class="cm-hint">Choose {{raceBonus.choose.count}} {{#if (cmGte raceBonus.choose.count 2)}}different abilities{{else}}ability{{/if}} to increase:</p>
+    <div class="cm-bg-bonus-selects">
+      {{#each raceBonus.choose.slots}}
+      <div class="cm-field">
+        <label>+{{amount}} to</label>
+        <select data-race-bonus-slot="{{slot}}">
+          <option value="">Choose…</option>
+          {{#each ../raceBonus.choose.options}}
+          <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+  </div>
+  {{/if}}
+
+  {{!-- 2024 background ability bonus (choice, per 2024 rules) --}}
+  {{#if bgBonus.active}}
+  <div class="cm-bg-bonus">
+    <h4><i class="fas fa-book-open"></i> Background Bonus — {{bgBonus.bgName}} (2024 rules)</h4>
+    <p class="cm-hint">Your background increases the listed ability scores: <strong>+2 to one and +1 to another</strong>, or <strong>+1 to all three</strong>. Bonuses are shown in the preview above and applied on FINISH.</p>
+    <div class="cm-method-tabs cm-bg-bonus-tabs">
+      <label class="cm-method-tab {{#if bgBonus.is21}}active{{/if}}">
+        <input type="radio" name="bgBonusMode" value="21" {{#if bgBonus.is21}}checked{{/if}}>
+        +2 / +1
+      </label>
+      <label class="cm-method-tab {{#if bgBonus.is111}}active{{/if}}">
+        <input type="radio" name="bgBonusMode" value="111" {{#if bgBonus.is111}}checked{{/if}}>
+        +1 / +1 / +1
+      </label>
+    </div>
+    {{#if bgBonus.is21}}
+    <div class="cm-bg-bonus-selects">
+      <div class="cm-field">
+        <label>+2 to</label>
+        <select name="bgBonusPlus2">
+          {{#each bgBonus.options}}
+          <option value="{{key}}" {{#if (cmEq key ../bgBonus.plus2)}}selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      <div class="cm-field">
+        <label>+1 to</label>
+        <select name="bgBonusPlus1">
+          {{#each bgBonus.options}}
+          <option value="{{key}}" {{#if (cmEq key ../bgBonus.plus1)}}selected{{/if}} {{#if (cmEq key ../bgBonus.plus2)}}disabled{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+    {{else}}
+    {{#if bgBonus.many}}
+    <div class="cm-bg-bonus-selects">
+      {{#each bgBonus.slots111}}
+      <div class="cm-field">
+        <label>+1 to</label>
+        <select name="{{name}}">
+          {{#each options}}
+          <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/each}}
+    </div>
+    {{else}}
+    <p class="cm-hint">+1 to {{#each bgBonus.plus111Labels}}<strong>{{this}}</strong>{{#unless @last}}, {{/unless}}{{/each}}.</p>
+    {{/if}}
+    {{/if}}
+  </div>
+  {{/if}}
+
+</div>

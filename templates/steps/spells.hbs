@@ -1,0 +1,54 @@
+<div class="cm-spells">
+  <h3>Choose Spells</h3>
+
+  {{#unless isSpellcaster}}
+  <div class="cm-desc-placeholder">
+    <p>Your class does not use spells at 1st level. Click <strong>NEXT</strong> to continue.</p>
+  </div>
+  {{/unless}}
+
+  {{#if isSpellcaster}}
+
+  {{#if cantrips.length}}
+  <div class="cm-spell-section">
+    <h4>Cantrips <span class="cm-count cm-cantrip-count">{{#each selected}}{{/each}}0/{{cantripCount}}</span></h4>
+    <p class="cm-hint">Choose up to {{cantripCount}} cantrip{{#if (cmGte cantripCount 2)}}s{{/if}}.</p>
+    <div class="cm-spell-list">
+      {{#each cantrips}}
+      <label class="cm-spell-item" data-cm-tt-pack="{{packId}}" data-cm-tt-id="{{_id}}">
+        <input type="checkbox" data-spell-id="{{_id}}" data-spell-level="0"
+               {{#if (cmIncludes ../selected _id)}}checked{{/if}}>
+        <img class="cm-spell-icon" src="{{img}}" alt="">
+        <span class="cm-spell-name">{{cmOr cmLabel name}}</span>
+      </label>
+      {{/each}}
+    </div>
+  </div>
+  {{/if}}
+
+  {{#if level1Spells.length}}
+  <div class="cm-spell-section">
+    <h4>1st-Level Spells <span class="cm-count cm-spell1-count">0/{{spellCount}}</span></h4>
+    {{#if spellCount}}
+    <p class="cm-hint">Choose up to {{spellCount}} 1st-level spell{{#if (cmGte spellCount 2)}}s{{/if}}.</p>
+    {{else}}
+    <p class="cm-hint">Your class cannot cast 1st-level spells yet.</p>
+    {{/if}}
+    <div class="cm-spell-list">
+      {{#each level1Spells}}
+      <label class="cm-spell-item" data-cm-tt-pack="{{packId}}" data-cm-tt-id="{{_id}}">
+        <input type="checkbox" data-spell-id="{{_id}}" data-spell-level="1"
+               {{#if (cmIncludes ../selected _id)}}checked{{/if}}>
+        <img class="cm-spell-icon" src="{{img}}" alt="">
+        <span class="cm-spell-name">{{cmOr cmLabel name}}</span>
+        <span class="cm-spell-school">{{system.school}}</span>
+      </label>
+      {{/each}}
+    </div>
+  </div>
+  {{else}}
+  <p class="cm-warning">No spells found for {{clsName}}. Use Plutonium to import spells.</p>
+  {{/if}}
+
+  {{/if}}
+</div>

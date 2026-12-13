@@ -1,0 +1,68 @@
+<div class="cm-lvl-choices">
+  <h3>New Choices</h3>
+
+  {{#if hasAny}}
+
+  {{#each asiCards}}
+  <div class="cm-lvl-card">
+    <div class="cm-lvl-card-head">
+      <span class="cm-lvl-name"><span class="cm-lvl-diamond">{{level}}</span> {{className}} — Ability Score Improvement</span>
+    </div>
+    <div class="cm-asi-mode">
+      <label class="cm-radio">
+        <input type="radio" name="asiMode_{{key}}" data-asi-mode="{{key}}" value="asi" {{#if isAsi}}checked{{/if}}>
+        Ability Scores (+1 twice; pick the same ability for +2)
+      </label>
+      <label class="cm-radio">
+        <input type="radio" name="asiMode_{{key}}" data-asi-mode="{{key}}" value="feat" {{#unless isAsi}}checked{{/unless}}>
+        Feat instead
+      </label>
+    </div>
+    {{#if isAsi}}
+    <div class="cm-asi-picks">
+      <select data-asi-pick="{{key}}" data-asi-slot="0">
+        <option value="">+1 to…</option>
+        {{#each abilityOptions}}
+        <option value="{{key}}" {{#if (cmEq key ../pick0)}}selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+      <select data-asi-pick="{{key}}" data-asi-slot="1">
+        <option value="">+1 to…</option>
+        {{#each abilityOptions}}
+        <option value="{{key}}" {{#if (cmEq key ../pick1)}}selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{else}}
+    <div class="cm-asi-feat">
+      <select data-asi-feat="{{key}}">
+        <option value="">Choose a feat…</option>
+        {{#each feats}}
+        <option value="{{_id}}" {{#if (cmEq _id ../featId)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{/if}}
+  </div>
+  {{/each}}
+
+  {{#if mcSkill}}
+  <div class="cm-lvl-card">
+    <div class="cm-lvl-card-head">
+      <span class="cm-lvl-name"><span class="cm-lvl-diamond">1</span> {{mcSkill.className}} — Multiclass Skill Proficiency</span>
+    </div>
+    <div class="cm-field">
+      <select name="mcSkill">
+        <option value="">Choose a skill…</option>
+        {{#each mcSkill.options}}
+        <option value="{{key}}" {{#if (cmEq key ../mcSkill.value)}}selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </div>
+  </div>
+  {{/if}}
+
+  {{else}}
+  <p class="cm-hint-text"><i class="fas fa-check-circle"></i> The path ahead is clear… no choices remain at these levels. Continue to Spells.</p>
+  {{/if}}
+</div>

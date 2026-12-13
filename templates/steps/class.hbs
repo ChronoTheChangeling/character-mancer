@@ -1,0 +1,210 @@
+<div class="cm-two-col">
+  <div class="cm-left">
+
+    <h3>Choose a Class</h3>
+
+    {{#if classes.length}}
+    <div class="cm-field">
+      <label for="cm-class">Class <span class="cm-required">* REQUIRED</span></label>
+      <select id="cm-class" name="class">
+        <option value="">Choose…</option>
+        {{#each classes}}
+        <option value="{{_id}}" {{#if (cmEq _id ../selected._id)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+        <option value="__custom__" {{#if isCustom}}selected{{/if}}>— Custom Class —</option>
+      </select>
+    </div>
+
+    {{#if isCustom}}
+    {{!-- ── Custom class form (Roll20-style flat: everything lands at level 1) ── --}}
+    <div class="cm-custom-form" data-cx-scope="cls">
+      <div class="cm-field">
+        <label>Custom Class Name <span class="cm-required">* REQUIRED</span></label>
+        <input type="text" data-cx-name value="{{custom.name}}" placeholder="e.g. Witch Hunter">
+      </div>
+
+      <div class="cm-custom-row3">
+        <div class="cm-field">
+          <label>Hit Die <span class="cm-required">* REQUIRED</span></label>
+          <select data-cc-die>
+            <option value="">Choose…</option>
+            {{#each custom.dieOptions}}
+            <option value="{{die}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="cm-field">
+          <label>Spellcasting Ability</label>
+          <select data-cc-spell-ability>
+            <option value="">None</option>
+            {{#each custom.abilityOptions}}
+            <option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="cm-field">
+          <label>Spell Progression</label>
+          <select data-cc-spell-progression>
+            {{#each custom.progressionOptions}}
+            <option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+      </div>
+
+      <div class="cm-field">
+        <label>Saving Throw Proficiencies <span class="cm-hint">(classes normally get two)</span></label>
+        <div class="cm-custom-saves">
+          {{#each custom.saveRows}}
+          <label class="cm-radio">
+            <input type="checkbox" data-cc-save="{{key}}" {{#if checked}}checked{{/if}}> {{label}}
+          </label>
+          {{/each}}
+        </div>
+      </div>
+
+      <div class="cm-field">
+        <label>Proficiencies</label>
+        {{#each custom.profRows}}
+        <div class="cm-custom-prof-row">
+          <select data-cx-prof-type data-idx="{{idx}}">
+            {{#each typeOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{#if isSkill}}
+          <select data-cx-prof-value data-idx="{{idx}}">
+            <option value="">Choose a skill…</option>
+            {{#each skillOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{else}}
+          <input type="text" data-cx-prof-value data-idx="{{idx}}" value="{{value}}" placeholder="e.g. Thieves' tools / Medium armor / Martial">
+          {{/if}}
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-prof-del data-idx="{{idx}}" title="Remove">✕</button>
+        </div>
+        {{/each}}
+        <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-prof-add>+ Add Proficiency</button>
+      </div>
+
+      <div class="cm-field">
+        <label>Custom Class Features</label>
+        {{#each custom.featureRows}}
+        <div class="cm-custom-feat-row">
+          <div class="cm-custom-feat-head">
+            <input type="text" data-cx-feat-name data-idx="{{idx}}" value="{{name}}" placeholder="Feature name (e.g. Hunter's Instinct)">
+            <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-feat-del data-idx="{{idx}}" title="Remove">✕</button>
+          </div>
+          <textarea data-cx-feat-desc data-idx="{{idx}}" rows="3" placeholder="What the feature does…">{{desc}}</textarea>
+        </div>
+        {{/each}}
+        <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-feat-add>+ Add Feature</button>
+      </div>
+
+      <p class="cm-hint-text">Custom classes are flat: features above land at creation, and
+        leveling up later adds hit points and ability score improvements (no per-level
+        feature streaming). Equipment packages don't apply — use Gold on the Equipment step.</p>
+    </div>
+    {{else}}
+
+    {{#if hitDie}}
+    <div class="cm-class-stats">
+      <div class="cm-stat-row">
+        <span class="cm-stat-label">Hit Die</span>
+        <span class="cm-stat-value">d{{hitDie}}</span>
+      </div>
+      {{#if hpAtL1}}
+      <div class="cm-stat-row">
+        <span class="cm-stat-label">Hit Points at Level 1</span>
+        <span class="cm-stat-value">{{hpAtL1}} + your CON modifier</span>
+      </div>
+      {{/if}}
+      {{#if suggestedAbilities.length}}
+      <div class="cm-stat-row">
+        <span class="cm-stat-label">Suggested Abilities</span>
+        <span class="cm-stat-value">{{#each suggestedAbilities}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>
+      </div>
+      {{/if}}
+      {{#if spellcastingAbility}}
+      <div class="cm-stat-row">
+        <span class="cm-stat-label">Spellcasting Ability</span>
+        <span class="cm-stat-value">{{spellcastingAbility}}</span>
+      </div>
+      {{/if}}
+    </div>
+    {{/if}}
+
+    {{#if subclassRequired}}
+    <div class="cm-field cm-subclass-field">
+      <label for="cm-subclass-sel">{{subclassLabel}} <span class="cm-required">* CHOOSE AT LEVEL 1</span></label>
+      {{#if subclasses.length}}
+      <select id="cm-subclass-sel" name="subclass">
+        <option value="">Choose…</option>
+        {{#each subclasses}}
+        <option value="{{_id}}" {{#if (cmEq _id ../selectedSubclass._id)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+      </select>
+      {{else}}
+      <p class="cm-warning">This class picks its subclass at level 1, but no subclasses are imported yet. Run the subclass import, then reselect the class.</p>
+      {{/if}}
+    </div>
+    {{/if}}
+
+    {{#if skillSlots.length}}
+    <div class="cm-field cm-skill-proficiencies">
+      <label>Skill Proficiencies <span class="cm-hint">(Choose {{skillNumber}})</span></label>
+      {{#each skillSlots}}
+      <select name="skill_{{slot}}" data-skill-slot="{{slot}}" class="cm-skill-select">
+        <option value="">Choose a skill…</option>
+        {{#each ../allowedSkills}}
+        <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}} {{#if fromBg}}disabled{{/if}}>{{label}}{{#if fromBg}} — from background{{/if}}</option>
+        {{/each}}
+      </select>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{/if}}
+
+    {{else}}
+    <p class="cm-warning">No classes found in compendiums. Use Plutonium to import classes first.</p>
+    {{/if}}
+
+  </div>
+
+  <div class="cm-right cm-desc-panel">
+    {{#if isCustom}}
+    <div class="cm-desc-placeholder">
+      <p><strong>Custom Class</strong></p>
+      <p>Build your homebrew class with the form on the left — name it, pick its hit die
+         and saving throws, then add proficiencies and features. Pick a spell progression
+         if it casts. Everything lands on the character sheet when you click FINISH;
+         nothing is added to the shared compendiums.</p>
+    </div>
+    {{else if descHTML}}
+    {{#if featureList.length}}
+    <div class="cm-feature-deep cm-feature-deep-top">
+      <h4 class="cm-feature-deep-title"><i class="fas fa-list-check"></i> Class Features by Level</h4>
+      <p class="cm-hint-text">Click any feature to read it. Your level-1 features are added automatically on FINISH; higher-level ones arrive as you Level Up.</p>
+      {{#each featureList}}
+      <details class="cm-feat-item {{#if (cmEq kind "subclass")}}cm-feat-subclass{{/if}}">
+        <summary><span class="cm-lvl-diamond">{{level}}</span> {{name}}{{#if (cmEq kind "subclass")}} <span class="cm-lvl-src">{{subclassName}}</span>{{/if}}</summary>
+        <div class="cm-feat-body">{{{html}}}</div>
+      </details>
+      {{/each}}
+    </div>
+    {{/if}}
+    <details class="cm-desc-collapse">
+      <summary>Class description &amp; lore</summary>
+      <div class="cm-desc-content">{{{descHTML}}}</div>
+    </details>
+    {{#if subclassDescHTML}}
+    <details class="cm-desc-collapse cm-subclass-lore" open>
+      <summary>{{subclassLabel}}: {{cmOr selectedSubclass.cmLabel selectedSubclass.name}}</summary>
+      <div class="cm-desc-content">{{{subclassDescHTML}}}</div>
+    </details>
+    {{/if}}
+    {{else}}
+    <div class="cm-desc-placeholder">
+      <p>Select a class to see its description, features, and proficiencies.</p>
+    </div>
+    {{/if}}
+  </div>
+</div>

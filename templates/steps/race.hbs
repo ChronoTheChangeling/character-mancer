@@ -1,0 +1,241 @@
+<div class="cm-two-col">
+  <div class="cm-left">
+
+    <h3>Choose a Race</h3>
+
+    {{#if races.length}}
+    <div class="cm-field">
+      <label for="cm-race">Race <span class="cm-required">* REQUIRED</span></label>
+      <select id="cm-race" name="race">
+        <option value="">Choose…</option>
+        {{#each races}}
+        <option value="{{_id}}" {{#if (cmEq _id ../selected._id)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+        <option value="__custom__" {{#if isCustom}}selected{{/if}}>— Custom Race —</option>
+      </select>
+    </div>
+    {{else}}
+    <p class="cm-warning">No races found in compendiums. Use Plutonium to import races first.</p>
+    {{/if}}
+
+    {{#if isCustom}}
+    {{!-- ── Custom race form (Roll20-style, one-off for this character) ── --}}
+    <div class="cm-custom-form" data-cx-scope="race">
+      <div class="cm-field">
+        <label>Custom Race Name <span class="cm-required">* REQUIRED</span></label>
+        <input type="text" data-cx-name value="{{custom.name}}" placeholder="e.g. Moon Elf">
+      </div>
+
+      <div class="cm-field">
+        <label>Ability Score Increases</label>
+        <div class="cm-custom-bonus-grid">
+          {{#each custom.bonusRows}}
+          <label class="cm-custom-bonus">
+            <span>{{label}}</span>
+            <input type="number" data-cr-bonus="{{key}}" value="{{value}}" min="-2" max="10" step="1">
+          </label>
+          {{/each}}
+        </div>
+      </div>
+
+      <div class="cm-custom-row3">
+        <div class="cm-field">
+          <label>Creature Type</label>
+          <input type="text" data-cr-creature-type value="{{custom.creatureType}}" placeholder="Humanoid">
+        </div>
+        <div class="cm-field">
+          <label>Size</label>
+          <select data-cr-size>
+            {{#each custom.sizeOptions}}
+            <option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </div>
+        <div class="cm-field">
+          <label>Speed (ft.)</label>
+          <input type="number" data-cr-speed value="{{custom.speed}}" min="0" step="5">
+        </div>
+      </div>
+
+      <div class="cm-field">
+        <label>Proficiencies</label>
+        {{#each custom.profRows}}
+        <div class="cm-custom-prof-row">
+          <select data-cx-prof-type data-idx="{{idx}}">
+            {{#each typeOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{#if isSkill}}
+          <select data-cx-prof-value data-idx="{{idx}}">
+            <option value="">Choose a skill…</option>
+            {{#each skillOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          {{else}}
+          <input type="text" data-cx-prof-value data-idx="{{idx}}" value="{{value}}" placeholder="e.g. Draconic / Light armor / Longsword">
+          {{/if}}
+          <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-prof-del data-idx="{{idx}}" title="Remove">✕</button>
+        </div>
+        {{/each}}
+        <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-prof-add>+ Add Proficiency</button>
+      </div>
+
+      <div class="cm-field">
+        <label>Custom Race Features</label>
+        {{#each custom.featureRows}}
+        <div class="cm-custom-feat-row">
+          <div class="cm-custom-feat-head">
+            <input type="text" data-cx-feat-name data-idx="{{idx}}" value="{{name}}" placeholder="Feature name (e.g. Keen Senses)">
+            <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-feat-del data-idx="{{idx}}" title="Remove">✕</button>
+          </div>
+          <textarea data-cx-feat-desc data-idx="{{idx}}" rows="3" placeholder="What the feature does…">{{desc}}</textarea>
+        </div>
+        {{/each}}
+        <button type="button" class="cm-btn cm-btn-ghost cm-btn-sm" data-cx-feat-add>+ Add Feature</button>
+      </div>
+    </div>
+
+    <div class="cm-field">
+      <label for="cm-alignment">Alignment</label>
+      <select id="cm-alignment" name="alignment">
+        <option value="">Choose…</option>
+        {{#each alignments}}
+        <option value="{{this}}" {{#if (cmEq this ../alignment)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    {{else}}
+    {{!-- ── Imported race: Roll20-style stacked info sections ── --}}
+
+    {{#if subraces.length}}
+    <div class="cm-field cm-subrace-field">
+      <label for="cm-subrace">Subrace</label>
+      <select id="cm-subrace" name="subrace">
+        <option value="">None</option>
+        {{#each subraces}}
+        <option value="{{_id}}" {{#if (cmEq _id ../selectedSubrace._id)}}selected{{/if}}>{{cmOr cmLabel name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    {{/if}}
+
+    {{#if quickFacts.asi}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Ability Score Increase</div>
+      <div class="cm-fact-value">{{quickFacts.asi}}</div>
+    </div>
+    {{/if}}
+
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Alignment</div>
+      <select id="cm-alignment" name="alignment">
+        <option value="">Choose…</option>
+        {{#each alignments}}
+        <option value="{{this}}" {{#if (cmEq this ../alignment)}}selected{{/if}}>{{this}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    {{#if quickFacts.creatureType}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Creature Type</div>
+      <div class="cm-fact-value">{{quickFacts.creatureType}}</div>
+    </div>
+    {{/if}}
+
+    {{#if quickFacts.size}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Size</div>
+      <div class="cm-fact-value">{{quickFacts.size}}</div>
+    </div>
+    {{/if}}
+
+    {{#if quickFacts.speed}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Speed</div>
+      <div class="cm-fact-value">{{quickFacts.speed}}</div>
+    </div>
+    {{/if}}
+
+    {{#if quickFacts.darkvision}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Darkvision</div>
+      <div class="cm-fact-value">{{quickFacts.darkvision}}</div>
+    </div>
+    {{/if}}
+
+    {{#if kindData}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">{{kindData.label}} <span class="cm-required">* CHOOSE</span></div>
+      {{#if kindIntro}}<p class="cm-fact-text">{{kindIntro}}</p>{{/if}}
+      <select id="cm-race-kind" name="raceKind">
+        <option value="">Choose…</option>
+        {{#each kindData.options}}
+        <option value="{{name}}" {{#if (cmEq name ../selectedKind)}}selected{{/if}}>{{name}}</option>
+        {{/each}}
+      </select>
+      {{#if kindDetail}}<p class="cm-hint cm-kind-detail">{{kindDetail}}</p>{{/if}}
+    </div>
+    {{/if}}
+
+    {{#if (cmOr quickFacts.langText quickFacts.langProfs)}}
+    <div class="cm-fact-sec">
+      <div class="cm-fact-label">Languages</div>
+      {{#if quickFacts.langText}}<p class="cm-fact-text">{{quickFacts.langText}}</p>{{/if}}
+      {{#if quickFacts.langProfs}}
+      <div class="cm-fact-label cm-fact-sublabel">Language Proficiencies</div>
+      <div class="cm-fact-value">{{quickFacts.langProfs}}</div>
+      {{/if}}
+    </div>
+    {{/if}}
+
+    {{#if langChoice.choose}}
+    <div class="cm-field cm-lang-choices">
+      <label>Choose {{langChoice.choose}} Language{{#unless (cmEq langChoice.choose 1)}}s{{/unless}}
+        {{#if langChoice.fixedLabels.length}}<span class="cm-hint">(you already know {{#each langChoice.fixedLabels}}{{this}}{{#unless @last}}, {{/unless}}{{/each}})</span>{{/if}}</label>
+      {{#each langChoice.slots}}
+      <select data-lang-slot="{{slot}}" data-lang-source="race" class="cm-lang-select">
+        <option value="">Choose a language…</option>
+        {{#each options}}
+        <option value="{{key}}" {{#if (cmEq key ../value)}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{label}}{{#if disabled}} — already known{{/if}}</option>
+        {{/each}}
+      </select>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{/if}}
+
+  </div>
+
+  <div class="cm-right cm-desc-panel">
+    {{#if isCustom}}
+    <div class="cm-desc-placeholder">
+      <p><strong>Custom Race</strong></p>
+      <p>Build your homebrew race with the form on the left — name it, set its ability
+         increases, creature type, size and speed, then add proficiencies and features.
+         Everything lands on the character sheet when you click FINISH; nothing is added
+         to the shared compendiums.</p>
+    </div>
+    {{else if descHTML}}
+    {{#if raceFeatures.length}}
+    <div class="cm-feature-deep cm-feature-deep-top">
+      <h4 class="cm-feature-deep-title"><i class="fas fa-list-check"></i> Racial Traits</h4>
+      {{#each raceFeatures}}
+      <details class="cm-feat-item">
+        <summary>{{name}}</summary>
+        <div class="cm-feat-body">{{{html}}}</div>
+      </details>
+      {{/each}}
+    </div>
+    {{/if}}
+    <details class="cm-desc-collapse">
+      <summary>Race description &amp; lore</summary>
+      <div class="cm-desc-content">{{{descHTML}}}</div>
+    </details>
+    {{else}}
+    <div class="cm-desc-placeholder">
+      <p>Select a race to see its description and traits.</p>
+    </div>
+    {{/if}}
+  </div>
+</div>

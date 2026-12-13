@@ -1,0 +1,38 @@
+{
+  "id": "character-mancer",
+  "title": "Character Mancer (Claude)",
+  "description": "A Roll20-style character creation and level-up wizard for dnd5e, drawing data from Core Content / Plutonium-populated compendiums.",
+  "version": "1.18.0",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "Chrono The Changeling",
+      "url": "https://github.com/ChronoTheChangeling"
+    }
+  ],
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/character-mancer.css"],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "socket": false,
+  "url": "https://github.com/ChronoTheChangeling/character-mancer",
+  "readme": "https://github.com/ChronoTheChangeling/character-mancer#readme",
+  "bugs": "https://github.com/ChronoTheChangeling/character-mancer/issues",
+  "manifest": "https://github.com/ChronoTheChangeling/character-mancer/releases/latest/download/module.json",
+  "download": "https://github.com/ChronoTheChangeling/character-mancer/releases/latest/download/module.zip",
+  "flags": {
+    "hotReload": {
+      "extensions": ["mjs", "js", "css", "hbs", "json"],
+      "paths": ["scripts", "styles", "templates", "lang"]
+    }
+  }
+}

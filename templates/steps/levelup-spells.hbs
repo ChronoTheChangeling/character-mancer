@@ -1,0 +1,40 @@
+<div class="cm-lvl-spells">
+  <h3>New Spells</h3>
+
+  {{#if hasAny}}
+  {{#each sections}}
+  <div class="cm-spell-section" data-sec="{{className}}">
+    <h4>{{className}} <span class="cm-hint">(up to spell level {{maxLvl}} · {{counterLabel}})</span></h4>
+    {{#each groups}}
+    <h5 class="cm-spell-level-head">{{label}}</h5>
+    <div class="cm-spell-grid">
+      {{#each spells}}
+      <label class="cm-spell-row {{#if known}}cm-spell-known{{/if}}"
+             data-cm-tt-pack="{{packId}}" data-cm-tt-id="{{_id}}">
+        <input type="checkbox" data-spell-id="{{_id}}" data-lvl="{{../lvl}}" {{#if selected}}checked{{/if}} {{#if known}}disabled{{/if}}>
+        <span>{{cmOr cmLabel name}}{{#if known}} — already known{{/if}}</span>
+      </label>
+      {{/each}}
+    </div>
+    {{/each}}
+  </div>
+  {{/each}}
+  {{else}}
+  <p class="cm-hint-text">No new spell picks at these levels (not a spellcaster, or no new spell access). Continue to Review.</p>
+  {{/if}}
+
+  {{#if swap}}
+  <div class="cm-spell-section cm-swap-section">
+    <h4>Replace Known Spells <span class="cm-hint">(optional — swap out up to {{swap.cap}}, one per level gained)</span></h4>
+    <p class="cm-hint-text">Check a spell to remove it from the sheet when you finish, replacing it with one of your new picks above.</p>
+    <div class="cm-spell-grid">
+      {{#each swap.known}}
+      <label class="cm-spell-row">
+        <input type="checkbox" data-swap-id="{{id}}" {{#if checked}}checked{{/if}}>
+        <span>{{name}} <span class="cm-hint">({{levelLabel}})</span></span>
+      </label>
+      {{/each}}
+    </div>
+  </div>
+  {{/if}}
+</div>
