@@ -750,6 +750,139 @@
 				}
 			],
 			"migrationVersion": 3
+		},
+		{
+			"name": "Monk",
+			"source": "PHB",
+			"advancement": [],
+			"migrationVersion": 3
+		},
+		{
+			"name": "Barbarian",
+			"source": "PHB",
+			"advancement": [
+				{
+					"type": "ScaleValue",
+					"title": "Rages",
+					"configuration": {
+						"identifier": "rages",
+						"type": "number",
+						"scale": {
+							"1": {
+								"value": 2
+							},
+							"3": {
+								"value": 3
+							},
+							"6": {
+								"value": 4
+							},
+							"12": {
+								"value": 5
+							},
+							"17": {
+								"value": 6
+							},
+							"20": {
+								"value": 100
+							}
+						}
+					}
+				}
+			],
+			"migrationVersion": 3
+		},
+		{
+			"name": "Bard",
+			"source": "PHB",
+			"advancement": [
+				{
+					"type": "ScaleValue",
+					"title": "Bardic Inspiration",
+					"configuration": {
+						"identifier": "inspiration",
+						"type": "number",
+						"scale": {
+							"1": {
+								"value": 5
+							}
+						}
+					}
+				}
+			],
+			"migrationVersion": 3
+		},
+		{
+			"name": "Cleric",
+			"source": "PHB",
+			"advancement": [
+				{
+					"type": "ScaleValue",
+					"title": "Channel Divinity Uses",
+					"configuration": {
+						"identifier": "channel-divinity",
+						"type": "number",
+						"scale": {
+							"2": {
+								"value": 1
+							},
+							"6": {
+								"value": 2
+							},
+							"18": {
+								"value": 3
+							}
+						}
+					}
+				}
+			],
+			"migrationVersion": 3
+		},
+		{
+			"name": "Druid",
+			"source": "PHB",
+			"advancement": [
+				{
+					"type": "ScaleValue",
+					"title": "Wild Shape Uses",
+					"configuration": {
+						"identifier": "wild-shape",
+						"type": "number",
+						"scale": {
+							"2": {
+								"value": 2
+							}
+						}
+					}
+				}
+			],
+			"migrationVersion": 3
+		},
+		{
+			"name": "Fighter",
+			"source": "PHB",
+			"advancement": [
+				{
+					"type": "ScaleValue",
+					"title": "Second Wind",
+					"configuration": {
+						"identifier": "second-wind",
+						"type": "number",
+						"scale": {
+							"1": {
+								"value": 1
+							},
+							"4": {
+								"value": 2
+							},
+							"10": {
+								"value": 3
+							}
+						}
+					}
+				}
+			],
+			"migrationVersion": 3
 		}
 	],
 	"subclass": [
@@ -6961,6 +7094,143 @@
 					"description": "Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them once at level 3 without expending a spell slot. When you do so, you can't cast them in this way again until you finish a Short or Long Rest. To cast either spell at a higher level, you must expend a spell slot."
 				}
 			],
+			"migrationVersion": 3
+		},
+		{
+			"name": "Ki",
+			"source": "PHB",
+			"className": "Monk",
+			"classSource": "PHB",
+			"level": 2,
+			"system": {
+				"uses.max": "@classes.monk.levels",
+				"uses.recovery": [
+					{
+						"period": "sr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"img": "icons/magic/light/hand-mark-glow-orange.webp",
+			"migrationVersion": 3
+		},
+		{
+			"name": "Rage",
+			"source": "PHB",
+			"className": "Barbarian",
+			"classSource": "PHB",
+			"level": 1,
+			"system": {
+				"uses.max": "@scale.barbarian.rages",
+				"uses.recovery": [
+					{
+						"period": "lr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"migrationVersion": 3
+		},
+		{
+			"name": "Bardic Inspiration",
+			"source": "PHB",
+			"className": "Bard",
+			"classSource": "PHB",
+			"level": 1,
+			"system": {
+				"uses.max": "@abilities.cha.mod",
+				"uses.recovery": [
+					{
+						"period": "lr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"migrationVersion": 3
+		},
+		{
+			"name": "Channel Divinity",
+			"source": "PHB",
+			"className": "Cleric",
+			"classSource": "PHB",
+			"level": 2,
+			"system": {
+				"uses.max": "@scale.cleric.channel-divinity",
+				"uses.recovery": [
+					{
+						"period": "sr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"migrationVersion": 3
+		},
+		{
+			"name": "Wild Shape",
+			"source": "PHB",
+			"className": "Druid",
+			"classSource": "PHB",
+			"level": 2,
+			"system": {
+				"uses.max": "@scale.druid.wild-shape",
+				"uses.recovery": [
+					{
+						"period": "sr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"migrationVersion": 3
+		},
+		{
+			"name": "Second Wind",
+			"source": "PHB",
+			"className": "Fighter",
+			"classSource": "PHB",
+			"level": 1,
+			"system": {
+				"uses.max": "@scale.fighter.second-wind",
+				"uses.recovery": [
+					{
+						"period": "sr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"migrationVersion": 3
+		},
+		{
+			"name": "Lay on Hands",
+			"source": "PHB",
+			"className": "Paladin",
+			"classSource": "PHB",
+			"level": 1,
+			"system": {
+				"uses.max": "5 * @classes.paladin.levels",
+				"uses.recovery": [
+					{
+						"period": "lr",
+						"type": "recoverAll"
+					}
+				]
+			},
+			"migrationVersion": 3
+		},
+		{
+			"name": "Arcane Recovery",
+			"source": "PHB",
+			"className": "Wizard",
+			"classSource": "PHB",
+			"level": 1,
+			"system": {
+				"uses.max": "1",
+				"uses.recovery": [
+					{
+						"period": "lr",
+						"type": "recoverAll"
+					}
+				]
+			},
 			"migrationVersion": 3
 		}
 	],

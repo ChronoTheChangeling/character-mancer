@@ -2,7 +2,7 @@
   "id": "character-mancer",
   "title": "Character Mancer (Claude)",
   "description": "A Roll20-style character creation and level-up wizard for dnd5e, drawing data from Core Content / Plutonium-populated compendiums.",
-  "version": "1.18.0",
+  "version": "1.20.1",
   "compatibility": {
     "minimum": "13",
     "verified": "14",

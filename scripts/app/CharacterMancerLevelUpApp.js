@@ -16,7 +16,7 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
     position: { width: 960, height: 680 }
   };
 
-  static STEPS = ["classes", "choices", "spells", "review"];
+  static STEPS = ["classes", "choices", "spells", "replace", "review"];
 
   static ABILITY_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
   static ABILITY_LABELS = { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" };
@@ -52,8 +52,12 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
                        //   subclassPick, skillPick, prereq: {ok, label} }
       asi: {},         // key "clsName::level" -> { mode: "asi"|"feat", picks: [a,b], featId, featEntry, featDoc }
       spells: [],      // [{ entry }] new spell picks
-      swaps: [],       // embedded spell item IDs to REMOVE (the "replace a known spell" rule)
+      swaps: [],       // legacy: embedded spell item IDs to REMOVE (migrated into replacements)
+      replacements: [], // [{ removeId, addEntry }] same-level spell swaps
       mcSkillPick: "", // multiclass skill choice (when the new class grants one)
+      invocationPicks: [], // Eldritch Invocation uids chosen this level-up
+      metamagicPicks: [],   // Metamagic option uids chosen this level-up
+      pactPick: "",        // Pact Boon uid when unlocking Pact Boon
       hpMode: "average", // "average" | "roll" (per-die list) | "max"
       hpRolls: {}      // "ClassName:level" -> rolled die value (roll mode)
     };
@@ -431,6 +435,7 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
       case "classes": return await this._ctxClasses();
       case "choices": return await this._ctxChoices();
       case "spells":  return await this._ctxSpells();
+      case "replace": return await this._ctxReplace();
       case "review":  return this._ctxReview();
       default:        return {};
     }
@@ -593,18 +598,183 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
         .sort((a, b) => a.label.localeCompare(b.label))
     } : null;
 
-    return { asiCards, mcSkill, hasAny: asiCards.length > 0 || !!mcSkill };
+    const invocations = await this._ctxInvocations();
+    const metamagic = await this._ctxMetamagic();
+    const pact = await this._ctxPactBoon();
+
+    return {
+      asiCards, mcSkill, invocations, metamagic, pact,
+      hasAny: asiCards.length > 0 || !!mcSkill || !!invocations || !!metamagic || !!pact
+    };
   }
 
-  async _ctxSpells() {
-    this._spellCaps = {}; // rebuilt every render; read by the cap enforcement
-    const sections = [];
+  /** Detect current Pact Boon on the actor (Blade/Tome/Chain/Talisman). */
+  _actorPact() {
+    if (this._wiz.pactPick) {
+      const name = String(this._wiz.pactPick).split("|")[0];
+      return CMancerOptionalFeatures._pactKey(name);
+    }
+    for (const i of this.actor.items) {
+      const m = String(i.name ?? "").match(/pact of the\s+(\w+)/i);
+      if (m) return CMancerOptionalFeatures._pactKey(m[1]);
+      const uid = i.flags?.["character-mancer"]?.optionalFeature?.uid;
+      if (uid && /^pact of the /i.test(uid)) return CMancerOptionalFeatures._pactKey(uid.split("|")[0]);
+    }
+    return null;
+  }
+
+  _knownInvocationUids() {
+    const out = new Set();
+    for (const i of this.actor.items) {
+      const uid = i.flags?.["character-mancer"]?.optionalFeature?.uid;
+      if (uid) out.add(uid);
+      // Pre-flag items: match by name against catalog later
+      out.add(`${String(i.name).toLowerCase()}|`);
+    }
+    for (const uid of (this._wiz.invocationPicks ?? [])) out.add(uid);
+    if (this._wiz.pactPick) out.add(this._wiz.pactPick);
+    return out;
+  }
+
+  /** Class holder being leveled (existing or new) matching a name. */
+  _classPlan(nameRe) {
+    for (const c of this._wiz.classes) {
+      if (nameRe.test(c.name) && c.targetLevel > c.currentLevel) return c;
+    }
+    const nc = this._wiz.newClass;
+    if (nc && nameRe.test(nc.name)) return nc;
+    return null;
+  }
+
+  _warlockPlan() { return this._classPlan(/^warlock$/i); }
+  _sorcererPlan() { return this._classPlan(/^sorcerer$/i); }
+
+  /**
+   * Shared X-of-Y optional-feature picker (Invocations, Metamagic, …).
+   * cfg: { plan, progressionName, featureType, sources, picksKey, typeFlag, extraCtx }
+   */
+  async _ctxOptionalProgression(cfg) {
+    const cls = cfg.plan;
+    if (!cls?.json || typeof CMancerOptionalFeatures?.knownAt !== "function") return null;
+    const from = cls.currentLevel ?? 0;
+    const to = cls.targetLevel;
+    const OF = CMancerOptionalFeatures;
+    const before = OF.knownAt(cls.json, cfg.progressionName, from);
+    const after = OF.knownAt(cls.json, cfg.progressionName, to);
+    const catalog = await OF.byType(cfg.featureType, { sources: cfg.sources });
+    const catalogNames = new Set(catalog.map(f => f.name.toLowerCase()));
+    const haveFlagged = this.actor.items.filter(i =>
+      i.flags?.["character-mancer"]?.optionalFeature?.type === cfg.featureType
+    ).length;
+    const haveNamed = this.actor.items.filter(i => i.type === "feat" && catalogNames.has(i.name.toLowerCase())).length;
+    const owned = Math.max(haveFlagged, haveNamed);
+    const pickNeed = Math.max(0, after - owned);
+    if (pickNeed <= 0) return null;
+
+    const picks = this._wiz[cfg.picksKey] ?? [];
+    const ctx = {
+      classLevel: to,
+      warlockLevel: to,
+      pact: this._actorPact(),
+      spells: new Set(this.actor.items.filter(i => i.type === "spell").map(i => i.name.toLowerCase())),
+      knownOptional: this._knownInvocationUids(),
+      ...(cfg.extraCtx ?? {})
+    };
+    for (const s of (this._wiz.spells ?? [])) if (s.entry?.name) ctx.spells.add(String(s.entry.name).toLowerCase());
+    for (const uid of (this._wiz.metamagicPicks ?? [])) ctx.knownOptional.add(uid);
+
+    const options = OF.filterEligible(catalog, ctx).map(o => ({
+      ...o,
+      selected: picks.includes(o.uid),
+      sourceAbbr: o.source || ""
+    }));
+
+    return {
+      className: cls.name,
+      level: to,
+      need: pickNeed,
+      knownAfter: after,
+      owned,
+      picked: picks.length,
+      options,
+      picksKey: cfg.picksKey,
+      label: cfg.label || cfg.progressionName,
+      pact: ctx.pact
+    };
+  }
+
+  async _ctxInvocations() {
+    const wl = this._warlockPlan();
+    if (!wl) return null;
+    const yearSources = /^(XPHB|XDMG|XMM)$/i.test(wl.source)
+      ? ["XPHB", "XGE", "TCE"]
+      : ["PHB", "XGE", "TCE"];
+    return this._ctxOptionalProgression({
+      plan: wl,
+      progressionName: "Eldritch Invocations",
+      featureType: "EI",
+      sources: yearSources,
+      picksKey: "invocationPicks",
+      label: "Eldritch Invocations"
+    });
+  }
+
+  async _ctxMetamagic() {
+    const sc = this._sorcererPlan();
+    if (!sc) return null;
+    const yearSources = /^(XPHB|XDMG|XMM)$/i.test(sc.source)
+      ? ["XPHB", "TCE"]
+      : ["PHB", "TCE"];
+    return this._ctxOptionalProgression({
+      plan: sc,
+      progressionName: "Metamagic",
+      featureType: "MM",
+      sources: yearSources,
+      picksKey: "metamagicPicks",
+      label: "Metamagic"
+    });
+  }
+
+  async _ctxPactBoon() {
+    const wl = this._warlockPlan();
+    if (!wl?.json) return null;
+    const from = wl.currentLevel ?? 0;
+    const to = wl.targetLevel;
+    const OF = CMancerOptionalFeatures;
+    const before = OF.knownAt(wl.json, "Pact Boon", from);
+    const after = OF.knownAt(wl.json, "Pact Boon", to);
+    if (after <= before) return null;
+    if (this._actorPact() && !this._wiz.pactPick) return null; // already has one
+    const yearSources = /^(XPHB|XDMG|XMM)$/i.test(wl.source) ? ["XPHB", "TCE", "PHB"] : ["PHB", "TCE", "XPHB"];
+    const options = (await OF.byType("PB", { sources: yearSources })).map(o => ({
+      ...o,
+      uid: OF.uid(o),
+      selected: this._wiz.pactPick === OF.uid(o),
+      sourceAbbr: o.source || ""
+    }));
+    if (!options.length) return null;
+    return { className: wl.name, level: to, options, value: this._wiz.pactPick || "" };
+  }
+
+  _levelUpCasters() {
     const casters = [];
     for (const c of this._wiz.classes) {
       if (c.targetLevel > c.currentLevel) casters.push({ cls: c, from: c.currentLevel, to: c.targetLevel });
     }
     if (this._wiz.newClass) casters.push({ cls: this._wiz.newClass, from: 0, to: this._wiz.newClass.targetLevel });
+    return casters;
+  }
 
+  _replaceCap() {
+    return this._levelUpCasters()
+      .filter(({ cls }) => this._casterProgression(cls))
+      .reduce((s, { from, to }) => s + (to - from), 0);
+  }
+
+  async _ctxSpells() {
+    this._spellCaps = {}; // rebuilt every render; read by the cap enforcement
+    const sections = [];
+    const casters = this._levelUpCasters();
     const knownSpellNames = new Set(this.actor.items.filter(i => i.type === "spell").map(i => i.name.toLowerCase()));
 
     for (const { cls, from, to } of casters) {
@@ -627,52 +797,114 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
       if (!inRange.length) continue;
 
       const counters = this._spellCounters(cls, from, to);
+      // Hide levels the class does not gain this level-up (0 new cantrips → no cantrip list)
+      const showCantrips = counters.cantrips == null || counters.cantrips > 0;
+      const showSpells = counters.spells == null || counters.spells > 0;
+      if (!showCantrips && !showSpells) continue;
+
       const selectedIds = new Set(this._wiz.spells.map(s => s.entry._id));
       const byLevel = new Map();
       for (const s of inRange) {
         const l = lvlOf(s);
+        if (l === 0 && !showCantrips) continue;
+        if (l > 0 && !showSpells) continue;
         if (!byLevel.has(l)) byLevel.set(l, []);
         byLevel.get(l).push({
           ...s,
+          img: s.img || "icons/svg/book.svg",
           selected: selectedIds.has(s._id),
           known: knownSpellNames.has(s.name.toLowerCase())
         });
       }
       const groups = [...byLevel.entries()].sort((a, b) => a[0] - b[0])
         .map(([lvl, spells]) => ({ lvl, label: lvl === 0 ? "Cantrips" : `Level ${lvl}`, spells }));
+      if (!groups.length) continue;
 
-      this._spellCaps[cls.name] = counters; // hard caps for the listener (null = uncapped)
+      this._spellCaps[cls.name] = counters;
       sections.push({
         className: cls.name, maxLvl,
         counterLabel: [
-          counters.cantrips != null ? `new cantrips: +${counters.cantrips}` : null,
-          counters.spells   != null ? `new spells: +${counters.spells}`     : null
+          showCantrips && counters.cantrips != null ? `new cantrips: +${counters.cantrips}` : null,
+          showSpells && counters.spells != null ? `new spells: +${counters.spells}` : null
         ].filter(Boolean).join(" · ") || "add spells as your table's rules allow",
         groups
       });
     }
 
-    // "Replace a known spell" (Roll20 surfaces this too): when a caster class gained
-    // levels, the player may swap out existing spells -- RAW allows one per level
-    // gained for known-casters. Offered as one actor-wide list since embedded spells
-    // carry no class provenance.
-    const swapCap = casters
-      .filter(({ cls }) => this._casterProgression(cls))
-      .reduce((s, { from, to }) => s + (to - from), 0);
-    let swap = null;
-    if (swapCap > 0) {
-      const known = this.actor.items.filter(i => i.type === "spell")
-        .map(i => ({
-          id: i.id, name: i.name,
-          level: i.system?.level ?? 0,
-          levelLabel: (i.system?.level ?? 0) === 0 ? "Cantrip" : `L${i.system?.level}`,
-          checked: this._wiz.swaps.includes(i.id)
-        }))
-        .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
-      if (known.length) swap = { cap: swapCap, known };
+    return { sections, hasAny: sections.length > 0 };
+  }
+
+  /**
+   * Separate REPLACE step: pick a known spell to drop, then only same-level
+   * replacements appear (cantrip↔cantrip, L1↔L1, …).
+   */
+  async _ctxReplace() {
+    const cap = this._replaceCap();
+    const known = this.actor.items.filter(i => i.type === "spell")
+      .map(i => ({
+        id: i.id, name: i.name, img: i.img || "icons/svg/book.svg",
+        level: i.system?.level ?? 0,
+        levelLabel: (i.system?.level ?? 0) === 0 ? "Cantrip" : `Level ${i.system?.level}`
+      }))
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+
+    if (!cap || !known.length) {
+      return { hasAny: false, cap: 0, slots: [], known: [] };
     }
 
-    return { sections, swap, hasAny: sections.length > 0 };
+    // Catalog union for all leveling casters (for replacement picks)
+    const catalogs = [];
+    for (const { cls } of this._levelUpCasters()) {
+      if (!this._casterProgression(cls)) continue;
+      const key = cls.name.toLowerCase();
+      if (!this._lists[`spells::${key}`]) {
+        try { this._lists[`spells::${key}`] = this._labeled(await CMancerLoader.getSpells(key)); }
+        catch(e) { this._lists[`spells::${key}`] = []; }
+      }
+      catalogs.push(...(this._lists[`spells::${key}`] ?? []));
+    }
+    const byId = new Map();
+    for (const s of catalogs) if (!byId.has(s._id)) byId.set(s._id, s);
+    const catalog = [...byId.values()];
+    const knownNames = new Set(known.map(k => k.name.toLowerCase()));
+    const takenAdd = new Set((this._wiz.replacements ?? []).map(r => r.addEntry?._id).filter(Boolean));
+    const takenRem = new Set((this._wiz.replacements ?? []).map(r => r.removeId).filter(Boolean));
+    // Also exclude brand-new spell picks so replace doesn't collide
+    for (const s of this._wiz.spells) takenAdd.add(s.entry._id);
+
+    const slots = [];
+    for (let i = 0; i < cap; i++) {
+      const row = this._wiz.replacements[i] ?? { removeId: "", addEntry: null };
+      const outgoing = known.find(k => k.id === row.removeId) ?? null;
+      const lvl = outgoing?.level;
+      const candidates = (lvl == null ? [] : catalog.filter(s => {
+        const sl = s.cmLevel ?? s.system?.level ?? null;
+        if (sl !== lvl) return false;
+        if (knownNames.has(String(s.name).toLowerCase()) && s.name.toLowerCase() !== outgoing?.name.toLowerCase()) return false;
+        // Allow selecting the same add only on this slot
+        if (takenAdd.has(s._id) && row.addEntry?._id !== s._id) return false;
+        return true;
+      })).map(s => ({
+        ...s,
+        img: s.img || "icons/svg/book.svg",
+        selected: row.addEntry?._id === s._id
+      }));
+      slots.push({
+        index: i,
+        removeId: row.removeId || "",
+        outgoing,
+        levelLabel: outgoing?.levelLabel ?? null,
+        addId: row.addEntry?._id ?? "",
+        candidates,
+        knownOptions: known.map(k => ({
+          ...k,
+          selected: k.id === row.removeId,
+          disabled: takenRem.has(k.id) && k.id !== row.removeId
+        }))
+      });
+    }
+
+    return { hasAny: true, cap, slots };
   }
 
   _ctxReview() {
@@ -728,9 +960,22 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
       const done = sel.mode === "feat" ? !!sel.featEntry : (sel.picks ?? []).filter(Boolean).length === 2;
       if (!done) warnings.push({ msg: `${s.className} level ${s.level}: finish the Ability Score Improvement choice`, idx: 1, stepLabel: "CHOICES" });
     }
+    // Invocation / pact / metamagic warnings are filled asynchronously in _finishInner
     const levelsAdded = this._totalTarget() - this._totalCurrent();
-    if (this._wiz.swaps.length > levelsAdded) {
-      warnings.push({ msg: `Removing ${this._wiz.swaps.length} known spells but only ${levelsAdded} level${levelsAdded === 1 ? "" : "s"} gained — the swap rule allows one per level`, idx: 2, stepLabel: "SPELLS" });
+    const reps = (this._wiz.replacements ?? []).filter(r => r.removeId);
+    for (const r of reps) {
+      if (r.removeId && !r.addEntry) {
+        warnings.push({
+          msg: `Spell replace: choose a same-level replacement for ${this.actor.items.get(r.removeId)?.name ?? "selected spell"}`,
+          idx: 3, stepLabel: "REPLACE"
+        });
+      }
+    }
+    if (reps.length > levelsAdded) {
+      warnings.push({
+        msg: `Replacing ${reps.length} spells but only ${levelsAdded} level${levelsAdded === 1 ? "" : "s"} gained`,
+        idx: 3, stepLabel: "REPLACE"
+      });
     }
 
     const hpDelta = this._hpDelta();
@@ -746,7 +991,9 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
       hpNote,
       rows, features, asiSummary,
       spells: this._wiz.spells.map(s => s.entry.name),
-      swapNames: this._wiz.swaps.map(id => this.actor.items.get(id)?.name).filter(Boolean),
+      swapNames: (this._wiz.replacements ?? [])
+        .filter(r => r.removeId && r.addEntry)
+        .map(r => `${this.actor.items.get(r.removeId)?.name ?? "?"} → ${r.addEntry.name}`),
       mcSkill: this._wiz.mcSkillPick ? (CharacterMancerApp.SKILL_KEYS[this._wiz.mcSkillPick] ?? this._wiz.mcSkillPick) : null,
       hp: { now: hpMax, after: hpMax + hpDelta, delta: hpDelta },
       totalCurrent: this._totalCurrent(), totalTarget: this._totalTarget(),
@@ -776,6 +1023,9 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
     if (step === "classes") this._listenClasses(html);
     if (step === "choices") this._listenChoices(html);
     if (step === "spells")  this._listenSpells(html);
+    if (step === "replace") this._listenReplace(html);
+    // Spell image rows: same hover preview as character creation
+    CharacterMancerApp.prototype._attachDocTooltips.call(this, html);
 
     // Lazy hover descriptions (same mechanism as the creation wizard)
     CharacterMancerApp.prototype._attachDocTooltips.call(this, html);
@@ -915,6 +1165,52 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
     html.querySelector("[name='mcSkill']")?.addEventListener("change", ev => {
       this._wiz.mcSkillPick = ev.target.value || "";
     });
+    html.querySelector("[name='pactPick']")?.addEventListener("change", ev => {
+      this._wiz.pactPick = ev.target.value || "";
+      // Clearing pact may invalidate invocation picks that required it
+      this.render();
+    });
+    html.querySelectorAll("[data-invocation-uid]").forEach(cb =>
+      cb.addEventListener("change", async ev => {
+        const uid = ev.target.dataset.invocationUid;
+        const inv = await this._ctxInvocations();
+        const need = inv?.need ?? 0;
+        let picks = [...(this._wiz.invocationPicks ?? [])];
+        if (ev.target.checked) {
+          if (picks.length >= need) {
+            ev.target.checked = false;
+            ui.notifications.warn(`Only ${need} Eldritch Invocation${need === 1 ? "" : "s"} to choose at these levels.`);
+            return;
+          }
+          if (!picks.includes(uid)) picks.push(uid);
+        } else {
+          picks = picks.filter(u => u !== uid);
+        }
+        this._wiz.invocationPicks = picks;
+        // Re-render so pact-of-the-X as an invocation unlocks gated rows
+        this.render();
+      })
+    );
+    html.querySelectorAll("[data-metamagic-uid]").forEach(cb =>
+      cb.addEventListener("change", async ev => {
+        const uid = ev.target.dataset.metamagicUid;
+        const mm = await this._ctxMetamagic();
+        const need = mm?.need ?? 0;
+        let picks = [...(this._wiz.metamagicPicks ?? [])];
+        if (ev.target.checked) {
+          if (picks.length >= need) {
+            ev.target.checked = false;
+            ui.notifications.warn(`Only ${need} Metamagic option${need === 1 ? "" : "s"} to choose at these levels.`);
+            return;
+          }
+          if (!picks.includes(uid)) picks.push(uid);
+        } else {
+          picks = picks.filter(u => u !== uid);
+        }
+        this._wiz.metamagicPicks = picks;
+        this.render();
+      })
+    );
   }
 
   _listenSpells(html) {
@@ -952,16 +1248,32 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
         }
       })
     );
+  }
 
-    // Replace-a-known-spell checkboxes (values are embedded item IDs)
-    html.querySelectorAll("[data-swap-id]").forEach(cb =>
-      cb.addEventListener("change", ev => {
-        const id = ev.target.dataset.swapId;
-        if (ev.target.checked) {
-          if (!this._wiz.swaps.includes(id)) this._wiz.swaps.push(id);
-        } else {
-          this._wiz.swaps = this._wiz.swaps.filter(x => x !== id);
+  _listenReplace(html) {
+    html.querySelectorAll("[data-replace-remove]").forEach(sel =>
+      sel.addEventListener("change", ev => {
+        const idx = Number(ev.target.dataset.replaceRemove);
+        const removeId = ev.target.value || "";
+        while (this._wiz.replacements.length <= idx) this._wiz.replacements.push({ removeId: "", addEntry: null });
+        this._wiz.replacements[idx] = { removeId, addEntry: null };
+        // Compact trailing empty slots later on finish; keep array length = cap via re-render
+        this.render();
+      })
+    );
+    html.querySelectorAll("[data-replace-add]").forEach(radio =>
+      radio.addEventListener("change", ev => {
+        if (!ev.target.checked) return;
+        const idx = Number(ev.target.dataset.replaceAdd);
+        const id = ev.target.dataset.spellId;
+        let entry = null;
+        for (const [k, v] of Object.entries(this._lists)) {
+          if (k.startsWith("spells::")) entry = entry ?? v.find(s => s._id === id);
         }
+        while (this._wiz.replacements.length <= idx) this._wiz.replacements.push({ removeId: "", addEntry: null });
+        const cur = this._wiz.replacements[idx] ?? { removeId: "", addEntry: null };
+        this._wiz.replacements[idx] = { removeId: cur.removeId, addEntry: entry };
+        this.render();
       })
     );
   }
@@ -1033,6 +1345,58 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
       console.error("character-mancer | level-up feature grant failed:", e);
       ui.notifications.warn("Character Mancer: some features could not be added — see the console (F12) for details.");
     }
+
+    // Eldritch Invocations + Pact Boon (optional feature catalog)
+    await this._grantOptionalPicks(actor);
+  }
+
+  async _grantOptionalPicks(actor) {
+    const OF = CMancerOptionalFeatures;
+    if (typeof OF?.byType !== "function") return;
+    OF.clearCache?.();
+    const batches = [
+      {
+        ownerRe: /^warlock$/i,
+        plan: this._warlockPlan(),
+        picks: [...(this._wiz.invocationPicks ?? []), ...(this._wiz.pactPick ? [this._wiz.pactPick] : [])],
+        types: ["EI", "PB"],
+        label: "Warlock"
+      },
+      {
+        ownerRe: /^sorcerer$/i,
+        plan: this._sorcererPlan(),
+        picks: [...(this._wiz.metamagicPicks ?? [])],
+        types: ["MM"],
+        label: "Sorcerer"
+      }
+    ];
+    for (const batch of batches) {
+      if (!batch.picks.length) continue;
+      const owner = actor.items.find(i => i.type === "class" && batch.ownerRe.test(i.name));
+      const level = batch.plan?.targetLevel ?? owner?.system?.levels ?? 1;
+      const catalog = [];
+      for (const t of batch.types) catalog.push(...(await OF.byType(t)));
+      const byUid = new Map(catalog.map(f => [OF.uid(f), f]));
+      const toCreate = [];
+      for (const uid of batch.picks) {
+        const f = byUid.get(uid);
+        if (!f) continue;
+        if (actor.items.some(i => i.name === f.name && i.type === "feat")) continue;
+        toCreate.push(OF.toFeatData(f, { requirements: `${batch.label} ${level}`, level }));
+      }
+      if (!toCreate.length) continue;
+      try {
+        const created = await actor.createEmbeddedDocuments("Item", toCreate);
+        if (owner && typeof CMancerFeatureSession === "function") {
+          const session = new CMancerFeatureSession(actor);
+          for (const item of created) session.link(item, owner, "class", level);
+          await session.commit();
+        }
+        console.log(`character-mancer | ${batch.label} optional features granted: ${created.length}`);
+      } catch (e) {
+        console.error(`character-mancer | ${batch.label} optional feature grant failed:`, e);
+      }
+    }
   }
 
   // borrow the creation wizard's helpers these paths depend on
@@ -1054,6 +1418,24 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
 
   async _finishInner() {
     const review = this._ctxReview();
+    const inv = await this._ctxInvocations();
+    if (inv && (this._wiz.invocationPicks?.length ?? 0) < inv.need) {
+      review.warnings.push({
+        msg: `Warlock: pick ${inv.need} Eldritch Invocation${inv.need === 1 ? "" : "s"} (${this._wiz.invocationPicks?.length ?? 0} selected)`,
+        idx: 1, stepLabel: "CHOICES"
+      });
+    }
+    const mm = await this._ctxMetamagic();
+    if (mm && (this._wiz.metamagicPicks?.length ?? 0) < mm.need) {
+      review.warnings.push({
+        msg: `Sorcerer: pick ${mm.need} Metamagic option${mm.need === 1 ? "" : "s"} (${this._wiz.metamagicPicks?.length ?? 0} selected)`,
+        idx: 1, stepLabel: "CHOICES"
+      });
+    }
+    const pact = await this._ctxPactBoon();
+    if (pact && !this._wiz.pactPick) {
+      review.warnings.push({ msg: "Warlock: choose a Pact Boon", idx: 1, stepLabel: "CHOICES" });
+    }
     if (review.warnings.length) {
       const proceed = await foundry.applications.api.DialogV2.confirm({
         window: { title: "Incomplete Level Up" },
@@ -1162,11 +1544,27 @@ class CharacterMancerLevelUpApp extends foundry.applications.api.ApplicationV2 {
     //    equipment deliberately NOT granted -- multiclass rules, verified on Roll20)
     if (nc) await this._applyMulticlassProfs(actor, nc);
 
-    // 4b. Spell swaps: remove the known spells the player chose to replace
-    const swaps = this._wiz.swaps.filter(id => actor.items.get(id));
-    if (swaps.length) {
-      try { await actor.deleteEmbeddedDocuments("Item", swaps); }
-      catch(e) { console.warn("character-mancer | spell swap removal failed:", e); }
+    // 4b. Spell replacements: remove outgoing + add same-level replacements
+    const reps = (this._wiz.replacements ?? []).filter(r => r.removeId && r.addEntry);
+    if (reps.length) {
+      const removeIds = reps.map(r => r.removeId).filter(id => actor.items.get(id));
+      if (removeIds.length) {
+        try { await actor.deleteEmbeddedDocuments("Item", removeIds); }
+        catch(e) { console.warn("character-mancer | spell replace removal failed:", e); }
+      }
+      const addItems = [];
+      for (const r of reps) {
+        const doc = await CMancerLoader.getFullDocument(r.addEntry);
+        if (!doc) continue;
+        const obj = doc.toObject();
+        foundry.utils.setProperty(obj, "system.preparation.prepared", true);
+        if (obj.flags?.plutonium) obj.flags.plutonium.isDirectImport = true;
+        addItems.push(obj);
+      }
+      if (addItems.length) {
+        try { await CharacterMancerApp.prototype._createItemsHeadless.call(this, actor, addItems); }
+        catch(e) { console.warn("character-mancer | spell replace add failed:", e); }
+      }
     }
 
     // 5. HP (fixed average per added level + retroactive CON adjustment)

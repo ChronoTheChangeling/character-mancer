@@ -6,6 +6,7 @@ const BASE = "modules/character-mancer/";
 const CLASSIC = [
   "scripts/data/CompendiumLoader.js",
   "scripts/data/FeatureBuilder.js",
+  "scripts/data/OptionalFeatures.js",
   "scripts/app/CharacterMancerSettings.js",
   "scripts/app/CharacterMancerApp.js",
   "scripts/app/CharacterMancerLevelUpApp.js",

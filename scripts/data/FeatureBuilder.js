@@ -611,6 +611,21 @@ class CMancerFeatures {
       (s.source == null || row.source == null || eq(s.source, row.source))) ?? null;
   }
 
+  /** Side-data that carries a use pool / resource item — must not be dropped as a "sub-option".
+   *  PHB Sorcery Points sits outside class.classFeatures progression but is the actual
+   *  sorcery-point counter; XPHB nests the same under Font of Magic.subEntities. */
+  static sideIsResourceful(side) {
+    if (!side || side.isIgnored) return false;
+    if (side.entryData?.resources?.length) return true;
+    if (side.subEntities?.classFeature?.length || side.subEntities?.item?.length) return true;
+    const sys = side.system ?? {};
+    const max = sys["uses.max"] ?? sys.uses?.max;
+    if (max !== undefined && max !== null && max !== "") return true;
+    if (Array.isArray(side.activities) && side.activities.some(a =>
+      (a.consumption?.targets ?? []).some(t => t?.type === "itemUses" || t?.target?.consumes))) return true;
+    return false;
+  }
+
   // ── Planning (sync — the level-up screens preview the same plan finish commits) ──
 
   /** Existing class/subclass features on the actor, keyed by normalized name. Recognizes
@@ -676,7 +691,8 @@ class CMancerFeatures {
           // Plutonium drops these (Battle Master maneuver lists, Arcane Shot options) —
           // the parent feature already carries their text.
           res.action = "skip"; res.reason = "ignored";
-        } else if (((r.kind === "class" && !r.inProgression) || (r.kind === "subclass" && r.option)) && !srdHere) {
+        } else if (((r.kind === "class" && !r.inProgression) || (r.kind === "subclass" && r.option)) && !srdHere &&
+                   !this.sideIsResourceful(res.side)) {
           res.action = "skip"; res.reason = "suboption"; // a choice; its text is inlined in the parent
         } else if (srdTaken && !ex) {
           res.action = "improve"; res.target = srdTaken;
@@ -807,14 +823,25 @@ class CMancerFeatures {
       if ("recovery" in sys) { sys.uses = { ...(sys.uses ?? {}), recovery: sys.recovery }; delete sys.recovery; }
       const blank = v => v === null || v === "";
       const srdHasUses = onSrd && !!obj.system?.uses?.max;
-      if (srdHasUses && sys.uses && blank(sys.uses.max)) {
+      // Font of Magic / Monk's Focus intentionally blank their own uses so a nested
+      // "Sorcery Points" / "Focus Point" pool owns the counter. Don't protect SRD uses then.
+      const splitToPool = blank(sys.uses?.max) && (
+        side.entryData?.resources?.length ||
+        side.subEntities?.classFeature?.length ||
+        /^(font of magic|monk'?s focus)$/i.test(String(obj.name ?? ""))
+      );
+      if (srdHasUses && sys.uses && blank(sys.uses.max) && !splitToPool) {
         delete sys.uses.max;
         delete sys.uses.recovery;
         if (!Object.keys(sys.uses).length) delete sys.uses;
       }
       if (sys.uses && sys.uses.max === null) sys.uses.max = "";
       obj.system = foundry.utils.mergeObject(obj.system ?? {}, sys, { inplace: false });
-      if (obj.system.uses && blank(obj.system.uses.max ?? null)) obj.system.uses.recovery = [];
+      if (obj.system.uses && blank(obj.system.uses.max ?? null)) {
+        obj.system.uses.recovery = [];
+        // Clear a leftover SRD max when we intentionally moved the pool off this item
+        if (splitToPool) obj.system.uses.max = "";
+      }
     }
     let fxMap = new Map();
     const linked = this._linkedEffectIds(side.activities);
@@ -859,6 +886,10 @@ class CMancerFeatures {
     if (session && ownerCtx) {
       for (const res of (side.entryData?.resources ?? [])) session._addResource(res, { ...ownerCtx, parentName: obj.name });
       for (const it of (side.subEntities?.item ?? [])) session._addSubItem(it, ownerCtx, render);
+      // XPHB Font of Magic nests Sorcery Points here (not in class progression)
+      for (const cf of (side.subEntities?.classFeature ?? [])) {
+        session._addNestedClassFeature(cf, { ...ownerCtx, parentName: obj.name }, render);
+      }
     }
     return obj;
   }
@@ -1031,11 +1062,16 @@ class CMancerFeatureSession {
         obj.system.source = { ...(obj.system.source ?? {}), book: row.source ?? obj.system.source?.book ?? "",
                               page: String(row.page ?? ""), rules: year };
         // 2014: Plutonium layered its side-data over the SRD 5.1 items (same authoring
-        // assumption). 2024 SRD 5.2 items are complete on their own — layering the XPHB
-        // side-data would duplicate effects (Rage would get two rage effects).
-        if (year === "2014" && p.side) {
-          F.applySide(obj, p.side, { render, keepSrdEffects: true, onSrd: true, session: this,
-                                     ownerCtx: { owner, level: p.level, clsOwner } });
+        // assumption). 2024 SRD 5.2 items are usually complete — full side-data would
+        // duplicate Rage effects — but we still pull nested resource pools
+        // (Font of Magic → Sorcery Points, Monk's Focus → Focus Points).
+        if (p.side) {
+          if (year === "2014") {
+            F.applySide(obj, p.side, { render, keepSrdEffects: true, onSrd: true, session: this,
+                                       ownerCtx: { owner, level: p.level, clsOwner } });
+          } else {
+            this._applyResourceSideOnly(obj, p.side, { render, owner, level: p.level, clsOwner });
+          }
         }
         // SRD subclass formulas use the SRD identifier (life-domain); ours may differ (life)
         if (owner.kind === "subclass") obj = F.rewriteScale(obj, owner.aliases ?? [], owner.identifier);
@@ -1141,6 +1177,71 @@ class CMancerFeatureSession {
     const html = this.F.renderEntries(p.row.entries ?? [], { blob });
     this.improves.push({ target: p.target, row: p.row, level: p.level, html,
                          side: p.side && !p.side.isIgnored ? p.side : null, clsOwner });
+  }
+
+  /**
+   * 2024 path: keep SRD effects/activities intact, but still spawn nested resource
+   * pools / sub-items that the SRD ItemGrant chain would have created (and that we
+   * strip in srdItemData).
+   */
+  _applyResourceSideOnly(obj, side, { render, owner, level, clsOwner }) {
+    if (!side) return;
+    const ownerCtx = { owner, level, clsOwner };
+    const nested = (side.entryData?.resources?.length || side.subEntities?.classFeature?.length);
+    for (const res of (side.entryData?.resources ?? [])) this._addResource(res, { ...ownerCtx, parentName: obj.name });
+    for (const it of (side.subEntities?.item ?? [])) this._addSubItem(it, ownerCtx, render);
+    for (const cf of (side.subEntities?.classFeature ?? [])) {
+      this._addNestedClassFeature(cf, { ...ownerCtx, parentName: obj.name }, render);
+    }
+    // Nested pool owns the counter — clear SRD uses on Font of Magic / Monk's Focus.
+    if (nested && obj.system?.uses) {
+      obj.system.uses.max = "";
+      obj.system.uses.recovery = [];
+    } else {
+      // If the parent itself carries a non-blank uses.max in side data and the SRD item
+      // has none, copy it (Wild Shape / Channel Divinity style).
+      const max = side.system?.["uses.max"] ?? side.system?.uses?.max;
+      if (max !== undefined && max !== null && max !== "" && !obj.system?.uses?.max) {
+        CMancerFeatures.applySide(obj, { system: side.system, activities: side.activities },
+          { render, keepSrdEffects: true, onSrd: true });
+      }
+    }
+  }
+
+  /** Font of Magic.subEntities.classFeature → a real resource feat (Sorcery Points). */
+  _addNestedClassFeature(cf, { owner, level, clsOwner, parentName }, render) {
+    const name = String(cf?.name ?? "").trim();
+    if (!name) return;
+    if (this._allFeats().some(f => f.name.toLowerCase() === name.toLowerCase())) return;
+    if (this.creates.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
+    const F = this.F;
+    const year = F.yearOf(cf.classSource ?? cf.source);
+    const html = render?.(cf.entries ?? []) ?? F.renderEntries(cf.entries ?? []);
+    const reqName = owner.kind === "subclass" ? F.stripLabel(owner.item.name) : (clsOwner?.className ?? owner.item.name);
+    let obj = {
+      name, type: "feat",
+      system: {
+        description: { value: html },
+        type: { value: "class", subtype: F._guessSubtype(name) },
+        requirements: `${reqName} ${level}`,
+        source: { book: cf.source ?? "", page: String(cf.page ?? ""), rules: year }
+      }
+    };
+    const side = {
+      system: cf.foundrySystem ?? cf.system,
+      activities: cf.foundryActivities ?? cf.activities,
+      effects: cf.effects,
+      img: cf.img,
+      entryData: cf.entryData,
+      subEntities: cf.subEntities
+    };
+    if (side.system || side.activities || side.effects || side.entryData || side.img) {
+      F.applySide(obj, side, { render, keepSrdEffects: false, session: this,
+                               ownerCtx: { owner, level, clsOwner, parentName } });
+    }
+    if (parentName) (this._resourceOf ??= new Map()).set(parentName.toLowerCase(), name.toLowerCase());
+    this._ensureUsable(obj, F.entriesText(cf.entries ?? []), cf.consumes);
+    this._finishNew(obj, owner, level, { key: F.normName(name), uuid: null, kind: owner.kind });
   }
 
   /** entryData.resources (e.g. Battle Master "Superiority Die" pool) -> its own feat. */
@@ -1522,26 +1623,37 @@ class CMancerFeatureSession {
     }
   }
 
-  /** ScaleValues the created formulas reference but the owners lack. */
+  /** ScaleValues the created formulas reference but the owners lack — plus every
+   *  class/subclass ScaleValue from side-data (sorcery-points, focus, rages, …) so
+   *  resource pools still scale on level-up even if a formula typo delayed the ref. */
   _collectScaleNeeds() {
     const needs = new Map(); // ownerId -> Map(identifier -> adv)
     const ownerHas = (o) => {
       const src = this.F.advObject(o.item._source?.system?.advancement);
       return new Set(Object.values(src).filter(a => a.type === "ScaleValue").map(a => this.F.scaleId(a).toLowerCase()));
     };
+    const add = (o, adv) => {
+      const w = this.F.scaleId(adv).toLowerCase();
+      if (!w || ownerHas(o).has(w)) return;
+      if (needs.get(o.item.id)?.has(w)) return;
+      if (!needs.has(o.item.id)) needs.set(o.item.id, new Map());
+      needs.get(o.item.id).set(w, adv);
+    };
     const refs = new Set();
     for (const obj of this.creates) this.F.scaleRefs(obj).forEach(r => refs.add(r));
     for (const l of this.links) if (l.enrich) this.F.scaleRefs(l.enrich).forEach(r => refs.add(r));
     for (const o of this._owners.values()) {
       const have = ownerHas(o);
+      const pool = [...(o.srd?.scales ?? []), ...(o.sideAdv ?? []).filter(a => a.type === "ScaleValue")];
       const wanted = [...refs].filter(r => r.startsWith(`${o.identifier.toLowerCase()}.`)).map(r => r.split(".")[1]);
       for (const w of wanted) {
         if (have.has(w)) continue;
-        const pool = [...(o.srd?.scales ?? []), ...(o.sideAdv ?? []).filter(a => a.type === "ScaleValue")];
         const adv = pool.find(a => this.F.scaleId(a).toLowerCase() === w);
-        if (!adv) continue;
-        if (!needs.has(o.item.id)) needs.set(o.item.id, new Map());
-        needs.get(o.item.id).set(w, adv);
+        if (adv) add(o, adv);
+      }
+      // Always install side-data ScaleValues for class/subclass owners (resource tables).
+      if (o.kind === "class" || o.kind === "subclass") {
+        for (const a of (o.sideAdv ?? []).filter(x => x.type === "ScaleValue")) add(o, a);
       }
     }
     return needs;

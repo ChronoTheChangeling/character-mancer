@@ -678,7 +678,8 @@
 }
 
 .cm-spell-item:hover { background: #f0e8d8; }
-.cm-spell-item input[type="checkbox"] { width: 14px; height: 14px; }
+.cm-spell-item input[type="checkbox"],
+.cm-spell-item input[type="radio"] { width: 14px; height: 14px; }
 
 .cm-spell-icon {
   width: 20px;

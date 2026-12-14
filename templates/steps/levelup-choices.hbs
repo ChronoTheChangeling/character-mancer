@@ -62,6 +62,80 @@
   </div>
   {{/if}}
 
+  {{#if pact}}
+  <div class="cm-lvl-card">
+    <div class="cm-lvl-card-head">
+      <span class="cm-lvl-name"><span class="cm-lvl-diamond">{{pact.level}}</span> {{pact.className}} — Pact Boon</span>
+    </div>
+    <p class="cm-hint-text">Choose one Pact Boon. Many Eldritch Invocations require a specific pact.</p>
+    <div class="cm-field">
+      <select name="pactPick">
+        <option value="">Choose a pact…</option>
+        {{#each pact.options}}
+        <option value="{{uid}}" {{#if selected}}selected{{/if}}>{{name}} ({{sourceAbbr}})</option>
+        {{/each}}
+      </select>
+    </div>
+  </div>
+  {{/if}}
+
+  {{#if invocations}}
+  <div class="cm-lvl-card">
+    <div class="cm-lvl-card-head">
+      <span class="cm-lvl-name"><span class="cm-lvl-diamond">{{invocations.level}}</span> {{invocations.className}} — Eldritch Invocations</span>
+    </div>
+    <p class="cm-hint-text">
+      Pick <strong>{{invocations.need}}</strong> more
+      (known target {{invocations.knownAfter}}; you have {{invocations.owned}} on the sheet;
+      selected {{invocations.picked}}/{{invocations.need}}).
+      {{#if invocations.pact}}Current pact: <em>Pact of the {{invocations.pact}}</em>.{{else}}No pact detected yet — pact-locked options stay disabled.{{/if}}
+      Locked rows show their prerequisites (level / pact / spell).
+    </p>
+    <div class="cm-invocation-list">
+      {{#each invocations.options}}
+      <label class="cm-check cm-invocation-row {{#unless eligible}}is-locked{{/unless}}">
+        <input type="checkbox" data-invocation-uid="{{uid}}"
+          {{#if selected}}checked{{/if}}
+          {{#unless eligible}}disabled{{/unless}}>
+        <span class="cm-invocation-name">{{name}} <span class="cm-muted">({{sourceAbbr}})</span></span>
+        {{#unless eligible}}
+        <span class="cm-invocation-lock"><i class="fas fa-lock"></i> {{#each lockedReasons}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}</span>
+        {{/unless}}
+        {{#if levelReq}}<span class="cm-muted"> · L{{levelReq}}+</span>{{/if}}
+        {{#if pactReq}}<span class="cm-muted"> · Pact {{pactReq}}</span>{{/if}}
+      </label>
+      {{/each}}
+    </div>
+  </div>
+  {{/if}}
+
+  {{#if metamagic}}
+  <div class="cm-lvl-card">
+    <div class="cm-lvl-card-head">
+      <span class="cm-lvl-name"><span class="cm-lvl-diamond">{{metamagic.level}}</span> {{metamagic.className}} — Metamagic</span>
+    </div>
+    <p class="cm-hint-text">
+      Pick <strong>{{metamagic.need}}</strong> Metamagic option(s)
+      (known target {{metamagic.knownAfter}}; you have {{metamagic.owned}} on the sheet;
+      selected {{metamagic.picked}}/{{metamagic.need}}).
+      PHB: 2 at 3rd, +1 at 10th &amp; 17th. 2024: 2 at 2nd, then more at 10th &amp; 17th.
+    </p>
+    <div class="cm-invocation-list">
+      {{#each metamagic.options}}
+      <label class="cm-check cm-invocation-row {{#unless eligible}}is-locked{{/unless}}">
+        <input type="checkbox" data-metamagic-uid="{{uid}}"
+          {{#if selected}}checked{{/if}}
+          {{#unless eligible}}disabled{{/unless}}>
+        <span class="cm-invocation-name">{{name}} <span class="cm-muted">({{sourceAbbr}})</span></span>
+        {{#unless eligible}}
+        <span class="cm-invocation-lock"><i class="fas fa-lock"></i> {{#each lockedReasons}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}</span>
+        {{/unless}}
+      </label>
+      {{/each}}
+    </div>
+  </div>
+  {{/if}}
+
   {{else}}
   <p class="cm-hint-text"><i class="fas fa-check-circle"></i> The path ahead is clear… no choices remain at these levels. Continue to Spells.</p>
   {{/if}}

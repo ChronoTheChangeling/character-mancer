@@ -10,7 +10,11 @@ if (!globalThis.CMancerFeatures) {
   s.src = "modules/character-mancer/scripts/data/FeatureBuilder.js";
   document.head.append(s);
 }
-
+if (!globalThis.CMancerOptionalFeatures) {
+  const s = document.createElement("script");
+  s.src = "modules/character-mancer/scripts/data/OptionalFeatures.js";
+  document.head.append(s);
+}
 Hooks.once("init", () => {
   console.log("character-mancer | Initializing");
 

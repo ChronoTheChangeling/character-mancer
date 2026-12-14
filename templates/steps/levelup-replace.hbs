@@ -1,0 +1,48 @@
+<div class="cm-lvl-replace">
+  <h3>Replace Known Spells</h3>
+
+  {{#unless hasAny}}
+  <p class="cm-hint-text"><i class="fas fa-check-circle"></i> No spell replacements available at these levels. Continue to Review.</p>
+  {{/unless}}
+
+  {{#if hasAny}}
+  <p class="cm-hint-text">
+    Optional — up to <strong>{{cap}}</strong> replacement(s) (one per level gained for known casters).
+    Pick a spell you know, then choose a <em>same-level</em> replacement (cantrip↔cantrip, 1st↔1st, …). Hover to preview.
+  </p>
+
+  {{#each slots}}
+  <div class="cm-lvl-card cm-replace-slot" data-replace-slot="{{index}}">
+    <div class="cm-lvl-card-head">
+      <span class="cm-lvl-name">Replacement {{cmAdd index 1}}</span>
+    </div>
+    <div class="cm-field">
+      <label>Remove known spell</label>
+      <select data-replace-remove="{{index}}">
+        <option value="">— keep all / skip this slot —</option>
+        {{#each knownOptions}}
+        <option value="{{id}}" {{#if selected}}selected{{/if}} {{#if disabled}}disabled{{/if}}>{{name}} ({{levelLabel}})</option>
+        {{/each}}
+      </select>
+    </div>
+
+    {{#if outgoing}}
+    <p class="cm-hint-text">Replacing <strong>{{outgoing.name}}</strong> — showing {{levelLabel}} options only:</p>
+    <div class="cm-spell-list">
+      {{#each candidates}}
+      <label class="cm-spell-item" data-cm-tt-pack="{{packId}}" data-cm-tt-id="{{_id}}">
+        <input type="radio" name="replaceAdd_{{../index}}" data-replace-add="{{../index}}" data-spell-id="{{_id}}" {{#if selected}}checked{{/if}}>
+        <img class="cm-spell-icon" src="{{img}}" alt="">
+        <span class="cm-spell-name">{{cmOr cmLabel name}}</span>
+      </label>
+      {{else}}
+      <p class="cm-hint-text">No same-level replacements found in your class lists.</p>
+      {{/each}}
+    </div>
+    {{else}}
+    <p class="cm-hint-text">Select a known spell above to see valid replacements.</p>
+    {{/if}}
+  </div>
+  {{/each}}
+  {{/if}}
+</div>

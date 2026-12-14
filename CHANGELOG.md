@@ -1,5 +1,46 @@
 # Changelog — Character Mancer
 
+## v1.20.1 — 2026-12-14
+
+- Removed cast-time Metamagic dialog / auto Sorcery Point spend (too coarse for Twinned and
+  similar options). Level-up Metamagic picks and REPLACE spells step remain.
+
+## v1.20.0 — 2026-12-13
+
+- **Level-up REPLACE step** (separate from New Spells): same-level-only replacements with
+  icons + hover preview. New Spells hides lists you don't gain (e.g. 0 cantrips).
+- *(Reverted in 1.20.1)* cast-time Metamagic prompt.
+
+## v1.19.1 — 2026-12-13
+
+- **Metamagic picker** on level-up Choices (Sorcerer): X-of-Y from `optionalfeatureProgression`
+  (PHB: 2 at 3rd / +1 at 10 & 17; 2024: 2 at 2nd, then more at 10 & 17). Options from the
+  bundled MM catalog (PHB + TCE / XPHB).
+
+## v1.19.0 — 2026-12-13
+
+- **Eldritch Invocations picker** on level-up (Choices step): X-of-Y from the Warlock
+  table (`optionalfeatureProgression`), with per-invocation gates for **level**, **pact**,
+  **spell**, and **other optional features** from the 5etools catalog (82 EI + Pact Boons).
+  Note: the catalog has no patron/subclass gates — pact is the main non-level restriction.
+- Bundled `data/optionalfeatures-ei.json` (+ Plutonium fallback).
+
+## v1.18.1 — 2026-12-13
+
+- **Fix class resource pools** (Sorcery Points, Ki / Focus, Rage, Channel Divinity, etc.):
+  - Resource companion features outside class progression (PHB **Sorcery Points**) are no longer skipped as sub-options.
+  - Nested `subEntities.classFeature` pools (XPHB Font of Magic → Sorcery Points) are created.
+  - Font of Magic / Monk's Focus may intentionally blank their own uses so the nested pool owns the counter.
+  - Class ScaleValues from side-data are always installed so `@scale…` formulas level up.
+  - PHB side-data safety nets for Ki, Rage, Bardic Inspiration, Channel Divinity, Wild Shape, Second Wind, Lay on Hands, Arcane Recovery.
+
+## v1.18.0 — 2026-12-13
+
+- **Settings UI → ApplicationV2** (replaces deprecated `FormApplication`).
+- **ESM entry** via `scripts/main.mjs` (classic scripts still loaded in order).
+- GitHub Manifest URL install support.
+- Documented API can/cannot alongside Chrono Foundry notes.
+
 ## v1.17.0 — 2026-09-27
 
 - **Features are real dnd5e features now** (new `scripts/data/FeatureBuilder.js`):
